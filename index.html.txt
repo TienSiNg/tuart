@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Tiến Độ & KPI - Team 2 (Tú Uniform)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; padding: 0 !important; }
+      .print-area { box-shadow: none !important; border: none !important; }
+    }
+    .kanban-col { min-height: 420px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans">
+  <div class="max-w-[1440px] mx-auto p-4 space-y-5">
+    <!-- Header -->
+    <div class="bg-white rounded-xl shadow-sm p-4 flex flex-wrap items-center justify-between gap-4 border border-slate-200">
+      <div>
+        <div class="flex items-center gap-3">
+          <h1 class="text-xl font-bold text-slate-900">QUẢN LÝ ĐƠN HÀNG & KPI — TEAM 2</h1>
+          <span id="syncStatus" class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-medium">Đang kết nối đám mây...</span>
+        </div>
+        <p class="text-sm text-slate-500 mt-1">Thành viên: <b>Sĩ (Sale)</b>, <b>Vân (Sale)</b>, <b>Đạt (Designer)</b> • Áp dụng từ 10/12/2026 • Nộp Anh Tú trước 12h Thứ 2</p>
+      </div>
+      <div class="flex flex-wrap gap-2 no-print">
+        <button onclick="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">+ Thêm đơn hàng</button>
+        <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-sm font-medium">Xuất Excel (.csv)</button>
+        <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white px-3.5 py-2 rounded-lg text-sm font-medium">In / Xuất PDF</button>
+        <button onclick="copyZaloReport()" class="bg-sky-500 hover:bg-sky-600 text-white px-3.5 py-2 rounded-lg text-sm font-medium">Copy gửi Zalo</button>
+      </div>
+    </div>
+
+    <!-- Bảng điểm KPI tuần -->
+    <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-200 print-area">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="font-bold text-base text-slate-800">BẢNG CHẤM ĐIỂM KPI TUẦN (TỶ TRỌNG 40% - 30% - 30%)</h2>
+        <div class="flex items-center gap-3 text-sm no-print">
+          <label class="flex items-center gap-1.5">KPI Doanh số:
+            <input id="kpiRevenueTarget" type="number" value="500000000" onchange="saveKpiSettings()" class="border rounded px-2 py-1 w-32 text-right font-semibold" />
+          </label>
+          <label class="flex items-center gap-1.5">Tổng Lead tuần:
+            <input id="actualLeads" type="number" value="50" onchange="saveKpiSettings()" class="border rounded px-2 py-1 w-20 text-right font-semibold" />
+          </label>
+          <label class="flex items-center gap-1.5">KPI Lead:
+            <input id="kpiLeadTarget" type="number" value="200" onchange="saveKpiSettings()" class="border rounded px-2 py-1 w-20 text-right font-semibold" />
+          </label>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm border-collapse border border-slate-300">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700">
+              <th class="border border-slate-300 p-2 text-left">CHỈ SỐ TÍNH ĐIỂM</th>
+              <th class="border border-slate-300 p-2 text-right">THỰC TẾ</th>
+              <th class="border border-slate-300 p-2 text-right">KPI MỤC TIÊU</th>
+              <th class="border border-slate-300 p-2 text-right">MỨC ĐỘ ĐẠT</th>
+              <th class="border border-slate-300 p-2 text-right">TRỌNG SỐ</th>
+              <th class="border border-slate-300 p-2 text-right">QUY ĐỔI TỶ LỆ</th>
+              <th class="border border-slate-300 p-2 text-center bg-amber-100">TỔNG ĐIỂM</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="border border-slate-300 p-2 font-medium">1. Tỷ lệ đạt doanh số / KPI (40%)</td>
+              <td id="cellActualRev" class="border border-slate-300 p-2 text-right font-bold text-blue-700">0 đ</td>
+              <td id="cellTargetRev" class="border border-slate-300 p-2 text-right">500,000,000 đ</td>
+              <td id="cellRateRev" class="border border-slate-300 p-2 text-right">0.00%</td>
+              <td class="border border-slate-300 p-2 text-right">40.00%</td>
+              <td id="cellScoreRev" class="border border-slate-300 p-2 text-right font-semibold">0.00%</td>
+              <td rowspan="3" id="cellTotalScore" class="border border-slate-300 p-2 text-center text-2xl font-extrabold bg-amber-300 text-slate-900">0.0</td>
+            </tr>
+            <tr>
+              <td class="border border-slate-300 p-2 font-medium">2. Tỷ lệ Lead chuyển đổi (30%)</td>
+              <td id="cellActualLead" class="border border-slate-300 p-2 text-right font-bold">50</td>
+              <td id="cellTargetLead" class="border border-slate-300 p-2 text-right">200</td>
+              <td id="cellRateLead" class="border border-slate-300 p-2 text-right">25.00%</td>
+              <td class="border border-slate-300 p-2 text-right">30.00%</td>
+              <td id="cellScoreLead" class="border border-slate-300 p-2 text-right font-semibold">7.50%</td>
+            </tr>
+            <tr>
+              <td class="border border-slate-300 p-2 font-medium">3. Sai sót phát sinh / đơn hàng (KHÔNG QUÁ 5 LỖI)</td>
+              <td id="cellActualErr" class="border border-slate-300 p-2 text-right font-bold text-red-600">0</td>
+              <td class="border border-slate-300 p-2 text-right">5</td>
+              <td id="cellRateErr" class="border border-slate-300 p-2 text-right">100.00%</td>
+              <td class="border border-slate-300 p-2 text-right">30.00%</td>
+              <td id="cellScoreErr" class="border border-slate-300 p-2 text-right font-semibold">30.00%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Bảng Kanban Tiến độ -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 no-print" id="kanbanBoard"></div>
+  </div>
+
+  <!-- Modal Thêm / Sửa đơn hàng & Dán ảnh Ctrl+V -->
+  <div id="orderModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 id="modalTitle" class="font-bold text-lg">Thêm / Cập nhật đơn hàng</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <input type="hidden" id="editOrderId" />
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="col-span-2">
+          <label class="block font-medium mb-1">Tên khách hàng / Đơn hàng *</label>
+          <input id="inpCustomer" type="text" placeholder="VD: Quán Cafe A - 30 áo polo" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Giá trị đơn (VNĐ)</label>
+          <input id="inpAmount" type="number" placeholder="4500000" class="w-full border rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-medium mb-1">Người phụ trách</label>
+          <select id="inpOwner" class="w-full border rounded-lg px-3 py-2">
+            <option value="Sĩ">Sĩ (Sale)</option>
+            <option value="Vân">Vân (Sale)</option>
+            <option value="Đạt">Đạt (Designer)</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="block font-medium mb-1">Trạng thái tiến độ</label>
+          <select id="inpStage" class="w-full border rounded-lg px-3 py-2">
+            <option value="chot_si">1. Khách đã chốt (Sĩ)</option>
+            <option value="chot_van">2. Khách đã chốt (Vân)</option>
+            <option value="designing">3. Đạt đang lên Market</option>
+            <option value="waiting_approve">4. Chờ khách duyệt mẫu</option>
+            <option value="exported">5. Đã in / Xuất file SX</option>
+            <option value="error">6. Đơn phát sinh lỗi (Tính KPI lỗi)</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="block font-medium mb-1">Ghi chú kỹ thuật (Chất liệu, in/thêu, deadline)</label>
+          <textarea id="inpNote" rows="2" placeholder="VD: Cá sấu Poly, in PET ngực trái + lưng..." class="w-full border rounded-lg px-3 py-2"></textarea>
+        </div>
+        <div class="col-span-2">
+          <label class="block font-medium mb-1">Ảnh mẫu thiết kế (Bấm vào khung dưới và nhấn <kbd class="bg-slate-200 px-1.5 py-0.5 rounded">Ctrl + V</kbd> để dán ảnh)</label>
+          <div id="pasteZone" tabindex="0" class="border-2 border-dashed border-blue-400 bg-blue-50/50 rounded-lg p-3 text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <p class="text-xs text-blue-700 mb-2">Click vào đây rồi nhấn <b>Ctrl + V</b> (hoặc chọn file ảnh bên dưới)</p>
+            <input type="file" accept="image/*" onchange="handleFileUpload(event)" class="text-xs mx-auto block" />
+            <img id="previewImg" class="hidden max-h-44 mx-auto mt-2 rounded border shadow-sm object-contain" />
+            <button type="button" id="btnRemoveImg" onclick="removeImage()" class="hidden text-xs text-red-600 underline mt-1">Xóa ảnh này</button>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-between pt-2 border-t">
+        <button type="button" id="btnDeleteOrder" onclick="deleteCurrentOrder()" class="hidden bg-red-100 text-red-700 hover:bg-red-200 px-3 py-2 rounded-lg text-sm font-medium">Xóa đơn</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-lg border text-sm">Hủy</button>
+          <button type="button" onclick="saveOrder()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-semibold">Lưu đơn hàng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBKipcLX7Ezkoj5FRURaEQIvJh30JhgKGk",
+      authDomain: "fly-team-83b13.firebaseapp.com",
+      projectId: "fly-team-83b13",
+      storageBucket: "fly-team-83b13.firebasestorage.app",
+      messagingSenderId: "740692459976",
+      appId: "1:740692459976:web:fd73534a84fb8e795f80fd",
+      measurementId: "G-K76QHGX4SZ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const STAGES = [
+      { id: "chot_si", title: "1. Đã chốt (Sĩ)", color: "bg-blue-600" },
+      { id: "chot_van", title: "2. Đã chốt (Vân)", color: "bg-indigo-600" },
+      { id: "designing", title: "3. Đạt lên Market", color: "bg-purple-600" },
+      { id: "waiting_approve", title: "4. Chờ khách duyệt", color: "bg-amber-500" },
+      { id: "exported", title: "5. Đã xuất file SX", color: "bg-emerald-600" },
+      { id: "error", title: "6. Phát sinh lỗi", color: "bg-red-600" }
+    ];
+
+    let orders = [];
+    let currentImageBase64 = "";
+
+    // Kết nối Firebase & lắng nghe dữ liệu thời gian thực
+    signInAnonymously(auth).then(() => {
+      document.getElementById("syncStatus").textContent = "Đã kết nối đám mây (Dùng chung)";
+      document.getElementById("syncStatus").className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold";
+
+      onSnapshot(collection(db, "team2_orders"), (snapshot) => {
+        orders = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      });
+
+      onSnapshot(doc(db, "team2_settings", "kpi"), (docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          document.getElementById("kpiRevenueTarget").value = data.kpiRevenueTarget || 500000000;
+          document.getElementById("actualLeads").value = data.actualLeads || 50;
+          document.getElementById("kpiLeadTarget").value = data.kpiLeadTarget || 200;
+          renderKpi();
+        }
+      });
+    }).catch((err) => {
+      console.error(err);
+      document.getElementById("syncStatus").textContent = "Lỗi kết nối (Kiểm tra Anonymous Auth)";
+      document.getElementById("syncStatus").className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-800 font-semibold";
+    });
+
+    // Nén ảnh tự động để lưu nhanh trên Firestore (< 200KB)
+    function compressImage(fileOrBlob, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 700;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(fileOrBlob);
+    }
+
+    // Dán ảnh Ctrl + V
+    document.getElementById("pasteZone").addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.indexOf("image") !== -1) {
+          const blob = item.getAsFile();
+          compressImage(blob, (base64) => setPreviewImage(base64));
+        }
+      }
+    });
+
+    window.handleFileUpload = (e) => {
+      const file = e.target.files[0];
+      if (file) compressImage(file, (base64) => setPreviewImage(base64));
+    };
+
+    function setPreviewImage(base64) {
+      currentImageBase64 = base64;
+      const img = document.getElementById("previewImg");
+      img.src = base64;
+      img.classList.remove("hidden");
+      document.getElementById("btnRemoveImg").classList.remove("hidden");
+    }
+
+    window.removeImage = () => {
+      currentImageBase64 = "";
+      document.getElementById("previewImg").classList.add("hidden");
+      document.getElementById("btnRemoveImg").classList.add("hidden");
+    };
+
+    window.openModal = (orderId = null) => {
+      document.getElementById("orderModal").classList.remove("hidden");
+      document.getElementById("orderModal").classList.add("flex");
+      if (orderId) {
+        const o = orders.find(x => x.id === orderId);
+        document.getElementById("modalTitle").textContent = "Cập nhật đơn hàng";
+        document.getElementById("editOrderId").value = o.id;
+        document.getElementById("inpCustomer").value = o.customer || "";
+        document.getElementById("inpAmount").value = o.amount || 0;
+        document.getElementById("inpOwner").value = o.owner || "Sĩ";
+        document.getElementById("inpStage").value = o.stage || "chot_si";
+        document.getElementById("inpNote").value = o.note || "";
+        document.getElementById("btnDeleteOrder").classList.remove("hidden");
+        if (o.image) setPreviewImage(o.image); else removeImage();
+      } else {
+        document.getElementById("modalTitle").textContent = "Thêm đơn hàng mới";
+        document.getElementById("editOrderId").value = "";
+        document.getElementById("inpCustomer").value = "";
+        document.getElementById("inpAmount").value = "";
+        document.getElementById("inpOwner").value = "Sĩ";
+        document.getElementById("inpStage").value = "chot_si";
+        document.getElementById("inpNote").value = "";
+        document.getElementById("btnDeleteOrder").classList.add("hidden");
+        removeImage();
+      }
+    };
+
+    window.closeModal = () => {
+      document.getElementById("orderModal").classList.add("hidden");
+      document.getElementById("orderModal").classList.remove("flex");
+    };
+
+    window.saveOrder = async () => {
+      const customer = document.getElementById("inpCustomer").value.trim();
+      if (!customer) return alert("Vui lòng nhập tên khách hàng!");
+      const id = document.getElementById("editOrderId").value || "ord_" + Date.now();
+      const payload = {
+        customer,
+        amount: Number(document.getElementById("inpAmount").value) || 0,
+        owner: document.getElementById("inpOwner").value,
+        stage: document.getElementById("inpStage").value,
+        note: document.getElementById("inpNote").value.trim(),
+        image: currentImageBase64,
+        updatedAt: new Date().toISOString()
+      };
+      await setDoc(doc(db, "team2_orders", id), payload);
+      closeModal();
+    };
+
+    window.deleteCurrentOrder = async () => {
+      const id = document.getElementById("editOrderId").value;
+      if (id && confirm("Xóa đơn hàng này?")) {
+        await deleteDoc(doc(db, "team2_orders", id));
+        closeModal();
+      }
+    };
+
+    window.saveKpiSettings = async () => {
+      await setDoc(doc(db, "team2_settings", "kpi"), {
+        kpiRevenueTarget: Number(document.getElementById("kpiRevenueTarget").value) || 500000000,
+        actualLeads: Number(document.getElementById("actualLeads").value) || 0,
+        kpiLeadTarget: Number(document.getElementById("kpiLeadTarget").value) || 200
+      });
+    };
+
+    window.allowDrop = (ev) => ev.preventDefault();
+    window.drag = (ev, id) => ev.dataTransfer.setData("text/plain", id);
+    window.drop = async (ev, newStage) => {
+      ev.preventDefault();
+      const id = ev.dataTransfer.getData("text/plain");
+      const order = orders.find(o => o.id === id);
+      if (order && order.stage !== newStage) {
+        await setDoc(doc(db, "team2_orders", id), { ...order, stage: newStage, updatedAt: new Date().toISOString() });
+      }
+    };
+
+    function renderAll() {
+      const board = document.getElementById("kanbanBoard");
+      board.innerHTML = "";
+      STAGES.forEach(st => {
+        const colOrders = orders.filter(o => o.stage === st.id);
+        const colSum = colOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
+        const colEl = document.createElement("div");
+        colEl.className = "bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col kanban-col";
+        colEl.ondragover = allowDrop;
+        colEl.ondrop = (e) => drop(e, st.id);
+
+        colEl.innerHTML = `
+          <div class="${st.color} text-white p-3 rounded-t-xl">
+            <div class="flex justify-between items-center font-bold text-sm">
+              <span>${st.title}</span>
+              <span class="bg-white/20 px-2 py-0.5 rounded-full text-xs">${colOrders.length}</span>
+            </div>
+            <div class="text-xs mt-1 font-medium opacity-95">${colSum.toLocaleString("vi-VN")} đ</div>
+          </div>
+          <div class="p-2.5 space-y-2.5 flex-1">
+            ${colOrders.map(o => `
+              <div draggable="true" ondragstart="drag(event, '${o.id}')" onclick="openModal('${o.id}')"
+                   class="border border-slate-200 hover:border-blue-400 rounded-lg p-2.5 bg-slate-50 hover:bg-white cursor-pointer shadow-xs transition">
+                ${o.image ? `<img src="${o.image}" class="w-full h-32 object-cover rounded mb-2 border bg-white" />` : ""}
+                <div class="font-bold text-sm text-slate-800 leading-snug">${o.customer}</div>
+                <div class="text-xs font-bold text-emerald-700 mt-1">${(Number(o.amount)||0).toLocaleString("vi-VN")} đ</div>
+                ${o.note ? `<div class="text-xs text-slate-500 mt-1 line-clamp-2">${o.note}</div>` : ""}
+                <div class="flex justify-between items-center mt-2 pt-1.5 border-t border-slate-200 text-[11px] text-slate-500">
+                  <span class="font-semibold text-slate-700">Phụ trách: ${o.owner}</span>
+                  <span>Sửa / Ảnh</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        board.appendChild(colEl);
+      });
+      renderKpi();
+    }
+
+    function renderKpi() {
+      const totalRev = orders.filter(o => o.stage !== "error").reduce((s, o) => s + (Number(o.amount) || 0), 0);
+      const errCount = orders.filter(o => o.stage === "error").length;
+      const targetRev = Number(document.getElementById("kpiRevenueTarget").value) || 500000000;
+      const actualLead = Number(document.getElementById("actualLeads").value) || 0;
+      const targetLead = Number(document.getElementById("kpiLeadTarget").value) || 200;
+
+      const rateRev = Math.min((totalRev / targetRev) * 100, 150);
+      const scoreRev = (rateRev * 0.4);
+      const rateLead = Math.min((actualLead / targetLead) * 100, 150);
+      const scoreLead = (rateLead * 0.3);
+      const rateErr = errCount <= 5 ? 100 : Math.max(0, 100 - (errCount - 5) * 20);
+      const scoreErr = (rateErr * 0.3);
+      const totalScore = (scoreRev + scoreLead + scoreErr).toFixed(1);
+
+      document.getElementById("cellActualRev").textContent = totalRev.toLocaleString("vi-VN") + " đ";
+      document.getElementById("cellTargetRev").textContent = targetRev.toLocaleString("vi-VN") + " đ";
+      document.getElementById("cellRateRev").textContent = rateRev.toFixed(2) + "%";
+      document.getElementById("cellScoreRev").textContent = scoreRev.toFixed(2) + "%";
+
+      document.getElementById("cellActualLead").textContent = actualLead;
+      document.getElementById("cellTargetLead").textContent = targetLead;
+      document.getElementById("cellRateLead").textContent = rateLead.toFixed(2) + "%";
+      document.getElementById("cellScoreLead").textContent = scoreLead.toFixed(2) + "%";
+
+      document.getElementById("cellActualErr").textContent = errCount;
+      document.getElementById("cellRateErr").textContent = rateErr.toFixed(2) + "%";
+      document.getElementById("cellScoreErr").textContent = scoreErr.toFixed(2) + "%";
+      document.getElementById("cellTotalScore").textContent = totalScore;
+    }
+
+    window.exportExcel = () => {
+      const headers = ["Khách hàng", "Giá trị (VNĐ)", "Phụ trách", "Trạng thái", "Ghi chú"];
+      const rows = orders.map(o => [
+        `"${(o.customer||"").replace(/"/g,'""')}"`,
+        o.amount || 0,
+        o.owner || "",
+        STAGES.find(s => s.id === o.stage)?.title || o.stage,
+        `"${(o.note||"").replace(/"/g,'""')}"`
+      ]);
+      const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Bao_Cao_Tuan_Team2_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    };
+
+    window.copyZaloReport = () => {
+      const rev = document.getElementById("cellActualRev").textContent;
+      const err = document.getElementById("cellActualErr").textContent;
+      const score = document.getElementById("cellTotalScore").textContent;
+      const txt = `BÁO CÁO TUẦN TEAM 2 (Sĩ - Vân - Đạt)\n- Tổng doanh số đạt: ${rev}\n- Tổng đơn hàng: ${orders.length} đơn\n- Số đơn phát sinh lỗi: ${err}/5 lỗi\n- Điểm KPI tổng kết: ${score} điểm\n(Đã xuất file chi tiết gửi Anh Tú)`;
+      navigator.clipboard.writeText(txt);
+      alert("Đã sao chép nội dung báo cáo chuẩn gửi Zalo cho Anh Tú!");
+    };
+  </script>
+</body>
+</html>
