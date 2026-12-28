@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design Đạt - Theo dõi Dự án & Bản Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f3f5f8; }
+    .misa-sidebar { background-color: #13213c; }
+    .misa-nav-active { background-color: #1e325c; border-left: 3px solid #f59e0b; color: #fff; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800">
+
+  <!-- Sidebar -->
+  <aside class="w-60 misa-sidebar text-slate-300 flex flex-col justify-between shrink-0">
+    <div>
+      <div class="h-14 flex items-center px-5 border-b border-slate-700/70 gap-3">
+        <div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center text-white font-bold"><i class="fa-solid fa-paper-plane"></i></div>
+        <div>
+          <div class="text-white font-bold text-base leading-tight">FLYTEAM</div>
+          <div class="text-[11px] text-slate-400">Quản lý Sales & Design</div>
+        </div>
+      </div>
+      <nav class="mt-4 space-y-1 text-sm">
+        <a href="index.html" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/80 hover:text-white transition">
+          <i class="fa-solid fa-chart-pie w-4 text-blue-400"></i> Tổng quan Team
+        </a>
+        <div class="px-5 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Không gian làm việc</div>
+        <a href="si.html" class="flex items-center gap-3 px-5 py-2.5 hover:bg-slate-800/80 hover:text-white transition">
+          <i class="fa-solid fa-user-tie w-4 text-emerald-400"></i> Sale - Sĩ
+        </a>
+        <a href="van.html" class="flex items-center gap-3 px-5 py-2.5 hover:bg-slate-800/80 hover:text-white transition">
+          <i class="fa-solid fa-user-tie w-4 text-sky-400"></i> Sale - Vân
+        </a>
+        <a href="dat.html" class="misa-nav-active flex items-center gap-3 px-5 py-2.5 font-medium">
+          <i class="fa-solid fa-pen-nib w-4 text-amber-400"></i> Design - Đạt
+        </a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <header class="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-700 font-bold flex items-center justify-center text-sm">ĐẠT</span>
+        <h1 class="text-lg font-bold text-slate-800">Không gian làm việc - Design Đạt</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <input type="month" id="filterMonth" onchange="renderAll()" class="border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+        <button onclick="openDemoModal()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-1.5 rounded text-sm font-medium flex items-center gap-2 shadow-sm">
+          <i class="fa-solid fa-plus"></i> Ghi nhận bản Demo
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- 2 Chỉ số chính của Đạt -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase text-slate-400">Tổng dự án đã hỗ trợ chốt đơn</p>
+            <h2 id="datProjectsTotal" class="text-3xl font-bold text-amber-600 mt-1">0 dự án</h2>
+            <p id="datProjectsSplit" class="text-xs text-slate-500 mt-2">Sĩ: 0 dự án • Vân: 0 dự án</p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase text-slate-400">Tổng số bản Demo thiết kế</p>
+            <h2 id="datDemosTotal" class="text-3xl font-bold text-purple-600 mt-1">0 bản demo</h2>
+            <p id="datDemosSplit" class="text-xs text-slate-500 mt-2">Cho Sĩ: 0 • Cho Vân: 0</p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-palette"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bảng 1: Nhật ký làm bản Demo (Đạt tự nhập) -->
+      <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-700 text-sm">Nhật ký bản Demo thiết kế (Đạt tự ghi nhận)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3">Ngày làm</th>
+                <th class="px-5 py-3">Sale yêu cầu</th>
+                <th class="px-5 py-3">Khách hàng / Nội dung Demo</th>
+                <th class="px-5 py-3 text-center">Số lượng Demo</th>
+                <th class="px-5 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="demosBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bảng 2: Danh sách dự án đã hỗ trợ (Tự động đồng bộ từ đơn hàng Sĩ & Vân) -->
+      <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-amber-50/40">
+          <h3 class="font-bold text-slate-700 text-sm">Danh sách dự án hỗ trợ (Tự động cập nhật từ đơn chốt của Sĩ & Vân)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3">Ngày chốt</th>
+                <th class="px-5 py-3">Sale phụ trách</th>
+                <th class="px-5 py-3">Khách hàng / Dự án</th>
+                <th class="px-5 py-3">Ghi chú kỹ thuật</th>
+              </tr>
+            </thead>
+            <tbody id="projectsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Ghi nhận Demo -->
+  <div id="demoModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg w-full max-w-md p-6 shadow-xl">
+      <h3 class="font-bold text-base mb-4 text-slate-800">Ghi nhận bản Demo thiết kế</h3>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày thiết kế *</label>
+          <input type="date" id="demoDate" class="w-full border border-slate-300 rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Làm Demo cho Sale nào? *</label>
+          <select id="demoForSale" class="w-full border border-slate-300 rounded px-3 py-2">
+            <option value="Sĩ">Sale Sĩ</option>
+            <option value="Vân">Sale Vân</option>
+            <option value="Khác">Khác / Mẫu chung Team</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tên khách hàng / Mô tả mẫu *</label>
+          <input type="text" id="demoTitle" placeholder="VD: Lên mockup áo Polo cho Cafe Highland" class="w-full border border-slate-300 rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Số lượng bản Demo *</label>
+          <input type="number" id="demoCount" value="1" min="1" class="w-full border border-slate-300 rounded px-3 py-2 font-bold text-purple-700" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="closeDemoModal()" class="px-4 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded">Hủy</button>
+        <button onclick="saveDemo()" class="px-4 py-1.5 text-sm bg-amber-600 text-white rounded hover:bg-amber-700 font-medium">Lưu Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_ORDERS = 'flyteam_orders_v1';
+    const STORAGE_DEMOS = 'flyteam_demos_v1';
+
+    function init() {
+      const now = new Date();
+      document.getElementById('filterMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      renderAll();
+    }
+
+    function renderAll() {
+      const monthFilter = document.getElementById('filterMonth').value;
+      const allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+      const allDemos = JSON.parse(localStorage.getItem(STORAGE_DEMOS) || '[]');
+
+      // Dự án hỗ trợ từ Sĩ & Vân
+      const supportedProjects = allOrders
+        .filter(o => o.hasDesign === true)
+        .filter(o => !monthFilter || o.date.startsWith(monthFilter))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const siProj = supportedProjects.filter(o => o.sale === 'Sĩ').length;
+      const vanProj = supportedProjects.filter(o => o.sale === 'Vân').length;
+
+      document.getElementById('datProjectsTotal').textContent = `${supportedProjects.length} dự án`;
+      document.getElementById('datProjectsSplit').textContent = `Sĩ: ${siProj} dự án • Vân: ${vanProj} dự án`;
+
+      // Bản Demo Đạt tự nhập
+      const demos = allDemos
+        .filter(d => !monthFilter || d.date.startsWith(monthFilter))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const totalDemos = demos.reduce((s, d) => s + Number(d.count || 1), 0);
+      const siDemos = demos.filter(d => d.forSale === 'Sĩ').reduce((s, d) => s + Number(d.count || 1), 0);
+      const vanDemos = demos.filter(d => d.forSale === 'Vân').reduce((s, d) => s + Number(d.count || 1), 0);
+
+      document.getElementById('datDemosTotal').textContent = `${totalDemos} bản demo`;
+      document.getElementById('datDemosSplit').textContent = `Cho Sĩ: ${siDemos} • Cho Vân: ${vanDemos}`;
+
+      // Render Bảng Demo
+      const demosBody = document.getElementById('demosBody');
+      if (demos.length === 0) {
+        demosBody.innerHTML = `<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400 text-sm">Chưa có bản Demo nào được ghi nhận trong tháng này.</td></tr>`;
+      } else {
+        demosBody.innerHTML = demos.map(d => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 text-slate-600">${d.date.split('-').reverse().join('/')}</td>
+            <td class="px-5 py-3">
+              <span class="px-2 py-0.5 text-xs rounded font-medium ${d.forSale === 'Sĩ' ? 'bg-emerald-50 text-emerald-700' : d.forSale === 'Vân' ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-700'}">${d.forSale}</span>
+            </td>
+            <td class="px-5 py-3 font-medium text-slate-800">${d.title}</td>
+            <td class="px-5 py-3 text-center font-bold text-purple-600">+${d.count} demo</td>
+            <td class="px-5 py-3 text-right">
+              <button onclick="deleteDemo('${d.id}')" class="text-rose-500 hover:text-rose-700 text-xs"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Bảng Dự án hỗ trợ
+      const projectsBody = document.getElementById('projectsBody');
+      if (supportedProjects.length === 0) {
+        projectsBody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">Chưa có đơn hàng nào được Sĩ hoặc Vân đánh dấu có Design hỗ trợ.</td></tr>`;
+      } else {
+        projectsBody.innerHTML = supportedProjects.map(p => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 text-slate-600">${p.date.split('-').reverse().join('/')}</td>
+            <td class="px-5 py-3">
+              <span class="px-2 py-0.5 text-xs rounded font-medium ${p.sale === 'Sĩ' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}">Sale ${p.sale}</span>
+            </td>
+            <td class="px-5 py-3 font-semibold text-slate-800">${p.customer}</td>
+            <td class="px-5 py-3 text-slate-500 text-xs">${p.note || '—'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function openDemoModal() {
+      document.getElementById('demoDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('demoTitle').value = '';
+      document.getElementById('demoCount').value = 1;
+      document.getElementById('demoModal').classList.remove('hidden');
+    }
+    function closeDemoModal() { document.getElementById('demoModal').classList.add('hidden'); }
+
+    function saveDemo() {
+      const date = document.getElementById('demoDate').value;
+      const forSale = document.getElementById('demoForSale').value;
+      const title = document.getElementById('demoTitle').value.trim();
+      const count = Number(document.getElementById('demoCount').value || 1);
+
+      if (!date || !title) {
+        alert('Vui lòng nhập ngày và nội dung bản Demo!');
+        return;
+      }
+
+      const allDemos = JSON.parse(localStorage.getItem(STORAGE_DEMOS) || '[]');
+      allDemos.push({ id: 'demo_' + Date.now(), date, forSale, title, count });
+      localStorage.setItem(STORAGE_DEMOS, JSON.stringify(allDemos));
+      closeDemoModal();
+      renderAll();
+    }
+
+    function deleteDemo(id) {
+      if (!confirm('Xóa bản ghi Demo này?')) return;
+      let allDemos = JSON.parse(localStorage.getItem(STORAGE_DEMOS) || '[]');
+      allDemos = allDemos.filter(d => d.id !== id);
+      localStorage.setItem(STORAGE_DEMOS, JSON.stringify(allDemos));
+      renderAll();
+    }
+
+    window.addEventListener('storage', renderAll);
+    init();
+  </script>
+</body>
+</html>

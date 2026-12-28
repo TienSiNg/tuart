@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sale Vân - Quản lý đơn hàng & Doanh số</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f3f5f8; }
+    .misa-sidebar { background-color: #13213c; }
+    .misa-nav-active { background-color: #1e325c; border-left: 3px solid #0ea5e9; color: #fff; }
+  </style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800">
+
+  <!-- Sidebar -->
+  <aside class="w-60 misa-sidebar text-slate-300 flex flex-col justify-between shrink-0">
+    <div>
+      <div class="h-14 flex items-center px-5 border-b border-slate-700/70 gap-3">
+        <div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center text-white font-bold"><i class="fa-solid fa-paper-plane"></i></div>
+        <div>
+          <div class="text-white font-bold text-base leading-tight">FLYTEAM</div>
+          <div class="text-[11px] text-slate-400">Quản lý Sales & Design</div>
+        </div>
+      </div>
+      <nav class="mt-4 space-y-1 text-sm">
+        <a href="index.html" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/80 hover:text-white transition">
+          <i class="fa-solid fa-chart-pie w-4 text-blue-400"></i> Tổng quan Team
+        </a>
+        <div class="px-5 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Không gian làm việc</div>
+        <a href="si.html" class="flex items-center gap-3 px-5 py-2.5 hover:bg-slate-800/80 hover:text-white transition">
+          <i class="fa-solid fa-user-tie w-4 text-emerald-400"></i> Sale - Sĩ
+        </a>
+        <a href="van.html" class="misa-nav-active flex items-center gap-3 px-5 py-2.5 font-medium">
+          <i class="fa-solid fa-user-tie w-4 text-sky-400"></i> Sale - Vân
+        </a>
+        <a href="dat.html" class="flex items-center gap-3 px-5 py-2.5 hover:bg-slate-800/80 hover:text-white transition">
+          <i class="fa-solid fa-pen-nib w-4 text-amber-400"></i> Design - Đạt
+        </a>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col overflow-hidden">
+    <header class="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-700 font-bold flex items-center justify-center text-sm">VÂN</span>
+        <h1 class="text-lg font-bold text-slate-800">Không gian làm việc - Sale Vân</h1>
+      </div>
+      <div class="flex items-center gap-3">
+        <input type="month" id="filterMonth" onchange="renderOrders()" class="border border-slate-300 rounded px-2.5 py-1.5 text-sm" />
+        <button onclick="openModal()" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-1.5 rounded text-sm font-medium flex items-center gap-2 shadow-sm">
+          <i class="fa-solid fa-plus"></i> Thêm đơn hàng mới
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-6 space-y-6">
+      <!-- Thống kê cá nhân Vân -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase text-slate-400">Doanh số Vân (Tháng chọn)</p>
+          <h2 id="vanTotalRev" class="text-2xl font-bold text-sky-600 mt-1">0 ₫</h2>
+        </div>
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase text-slate-400">Số đơn hàng đã chốt</p>
+          <h2 id="vanOrderCount" class="text-2xl font-bold text-slate-800 mt-1">0 đơn</h2>
+        </div>
+        <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase text-slate-400">Đơn có Design Đạt hỗ trợ</p>
+          <h2 id="vanDesignSupportCount" class="text-2xl font-bold text-amber-600 mt-1">0 dự án</h2>
+        </div>
+      </div>
+
+      <!-- Danh sách đơn hàng của Vân -->
+      <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center">
+          <h3 class="font-bold text-slate-700 text-sm">Danh sách đơn hàng của Vân</h3>
+          <input type="text" id="searchInput" onkeyup="renderOrders()" placeholder="Tìm tên khách hàng..." class="border border-slate-300 rounded px-3 py-1 text-xs w-60 focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3">Ngày chốt</th>
+                <th class="px-5 py-3">Khách hàng / Dự án</th>
+                <th class="px-5 py-3">Ghi chú đơn hàng</th>
+                <th class="px-5 py-3 text-center">Design Đạt hỗ trợ</th>
+                <th class="px-5 py-3 text-right">Doanh số (VNĐ)</th>
+                <th class="px-5 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Thêm/Sửa Đơn -->
+  <div id="orderModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg w-full max-w-md p-6 shadow-xl">
+      <h3 id="modalTitle" class="font-bold text-base mb-4 text-slate-800">Thêm đơn hàng - Sale Vân</h3>
+      <input type="hidden" id="editId" />
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày chốt đơn *</label>
+          <input type="date" id="orderDate" class="w-full border border-slate-300 rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tên khách hàng / Công ty *</label>
+          <input type="text" id="orderCustomer" placeholder="VD: Nhà hàng Biển Xanh..." class="w-full border border-slate-300 rounded px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Doanh số đơn hàng (VNĐ) *</label>
+          <input type="number" id="orderAmount" placeholder="VD: 18000000" class="w-full border border-slate-300 rounded px-3 py-2 font-semibold text-sky-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú (Số lượng áo, chất liệu, in/thêu...)</label>
+          <input type="text" id="orderNote" placeholder="VD: 80 áo thun lạnh, thêu logo ngực" class="w-full border border-slate-300 rounded px-3 py-2" />
+        </div>
+        <label class="flex items-center gap-2.5 pt-2 cursor-pointer select-none">
+          <input type="checkbox" id="orderHasDesign" class="w-4 h-4 accent-amber-600" />
+          <span class="text-xs font-medium text-slate-700">Có <b>Design Đạt</b> hỗ trợ thiết kế dự án này (+1 dự án cho Đạt)</span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="closeModal()" class="px-4 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded">Hủy</button>
+        <button onclick="saveOrder()" class="px-4 py-1.5 text-sm bg-sky-600 text-white rounded hover:bg-sky-700 font-medium">Lưu đơn hàng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CURRENT_SALE = 'Vân';
+    const STORAGE_ORDERS = 'flyteam_orders_v1';
+
+    function formatMoney(num) { return Number(num || 0).toLocaleString('vi-VN') + ' ₫'; }
+
+    function init() {
+      const now = new Date();
+      document.getElementById('filterMonth').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+      const monthFilter = document.getElementById('filterMonth').value;
+      const keyword = document.getElementById('searchInput').value.toLowerCase();
+
+      const myOrders = allOrders
+        .filter(o => o.sale === CURRENT_SALE)
+        .filter(o => !monthFilter || o.date.startsWith(monthFilter))
+        .filter(o => o.customer.toLowerCase().includes(keyword) || (o.note || '').toLowerCase().includes(keyword))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const totalRev = myOrders.reduce((s, o) => s + Number(o.amount || 0), 0);
+      const supportCount = myOrders.filter(o => o.hasDesign).length;
+
+      document.getElementById('vanTotalRev').textContent = formatMoney(totalRev);
+      document.getElementById('vanOrderCount').textContent = `${myOrders.length} đơn`;
+      document.getElementById('vanDesignSupportCount').textContent = `${supportCount} dự án`;
+
+      const tbody = document.getElementById('ordersBody');
+      if (myOrders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Chưa có đơn hàng nào trong tháng này. Bấm <b>"+ Thêm đơn hàng mới"</b> để bắt đầu nhập liệu.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = myOrders.map(o => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3 text-slate-600">${o.date.split('-').reverse().join('/')}</td>
+          <td class="px-5 py-3 font-semibold text-slate-800">${o.customer}</td>
+          <td class="px-5 py-3 text-slate-500 text-xs">${o.note || '—'}</td>
+          <td class="px-5 py-3 text-center">
+            ${o.hasDesign ? '<span class="px-2 py-0.5 text-xs rounded bg-amber-50 text-amber-700 font-medium border border-amber-200"><i class="fa-solid fa-check mr-1"></i>Có Đạt</span>' : '<span class="text-slate-300 text-xs">Không</span>'}
+          </td>
+          <td class="px-5 py-3 text-right font-bold text-sky-600">${formatMoney(o.amount)}</td>
+          <td class="px-5 py-3 text-right space-x-2">
+            <button onclick="editOrder('${o.id}')" class="text-blue-600 hover:text-blue-800 text-xs"><i class="fa-solid fa-pen"></i></button>
+            <button onclick="deleteOrder('${o.id}')" class="text-rose-500 hover:text-rose-700 text-xs"><i class="fa-solid fa-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openModal() {
+      document.getElementById('editId').value = '';
+      document.getElementById('modalTitle').textContent = 'Thêm đơn hàng - Sale Vân';
+      document.getElementById('orderDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('orderCustomer').value = '';
+      document.getElementById('orderAmount').value = '';
+      document.getElementById('orderNote').value = '';
+      document.getElementById('orderHasDesign').checked = false;
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function closeModal() { document.getElementById('orderModal').classList.add('hidden'); }
+
+    function editOrder(id) {
+      const allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+      const o = allOrders.find(item => item.id === id);
+      if (!o) return;
+      document.getElementById('editId').value = o.id;
+      document.getElementById('modalTitle').textContent = 'Cập nhật đơn hàng - Sale Vân';
+      document.getElementById('orderDate').value = o.date;
+      document.getElementById('orderCustomer').value = o.customer;
+      document.getElementById('orderAmount').value = o.amount;
+      document.getElementById('orderNote').value = o.note || '';
+      document.getElementById('orderHasDesign').checked = !!o.hasDesign;
+      document.getElementById('orderModal').classList.remove('hidden');
+    }
+
+    function saveOrder() {
+      const date = document.getElementById('orderDate').value;
+      const customer = document.getElementById('orderCustomer').value.trim();
+      const amount = Number(document.getElementById('orderAmount').value);
+      const note = document.getElementById('orderNote').value.trim();
+      const hasDesign = document.getElementById('orderHasDesign').checked;
+      const editId = document.getElementById('editId').value;
+
+      if (!date || !customer || !amount) {
+        alert('Vui lòng nhập đầy đủ Ngày, Tên khách hàng và Doanh số!');
+        return;
+      }
+
+      let allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+      if (editId) {
+        allOrders = allOrders.map(o => o.id === editId ? { ...o, date, customer, amount, note, hasDesign } : o);
+      } else {
+        allOrders.push({ id: 'ord_' + Date.now(), sale: CURRENT_SALE, date, customer, amount, note, hasDesign });
+      }
+      localStorage.setItem(STORAGE_ORDERS, JSON.stringify(allOrders));
+      closeModal();
+      renderOrders();
+    }
+
+    function deleteOrder(id) {
+      if (!confirm('Xóa đơn hàng này?')) return;
+      let allOrders = JSON.parse(localStorage.getItem(STORAGE_ORDERS) || '[]');
+      allOrders = allOrders.filter(o => o.id !== id);
+      localStorage.setItem(STORAGE_ORDERS, JSON.stringify(allOrders));
+      renderOrders();
+    }
+
+    init();
+  </script>
+</body>
+</html>

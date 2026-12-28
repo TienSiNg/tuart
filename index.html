@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SalesPulse Pro - Quản Lý Doanh Số, Lead Pipeline & Năng Suất Team</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (XLSX Export) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Print Styles - Tối ưu A4 gọn gàng, sạch sẽ, không tràn lề */
+    @page {
+      size: A4 portrait;
+      margin: 10mm 10mm 10mm 10mm;
+    }
+
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 10px !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      #mainContainer {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* KPI Cards Grid cho A4 */
+      #kpiGrid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        margin-bottom: 10px !important;
+      }
+
+      .kpi-card {
+        padding: 7px 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+
+      .kpi-card .kpi-value {
+        font-size: 13px !important;
+        line-height: 1.2 !important;
+      }
+
+      /* Charts Grid cho A4: xếp 1 cột vừa khít 100% trang A4, không bao giờ cắt lề phải */
+      #chartsTopRow {
+        display: grid !important;
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+      }
+
+      .chart-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 8px 10px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        margin-bottom: 8px !important;
+        break-inside: avoid;
+        overflow: hidden !important;
+      }
+
+      .print-chart-img {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        max-height: 185px !important;
+        object-fit: contain !important;
+        margin: 0 auto !important;
+      }
+
+      /* Bảng dữ liệu A4 */
+      .table-card {
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 6px !important;
+        box-shadow: none !important;
+        margin-bottom: 10px !important;
+        overflow: visible !important;
+      }
+
+      .table-wrapper {
+        overflow: visible !important;
+      }
+
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9px !important;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      tr {
+        break-inside: avoid;
+      }
+
+      th, td {
+        padding: 4px 5px !important;
+        border-bottom: 1px solid #e2e8f0 !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+
+      /* Ẩn cột thao tác và các badge select khi in */
+      .col-actions {
+        display: none !important;
+      }
+
+      .print-status-text,
+      .print-source-text {
+        display: inline-block !important;
+        font-weight: 600 !important;
+      }
+
+      .screen-status-select,
+      .screen-source-select {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVBAR (Ẩn khi in) -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">SalesPulse Pro</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold bg-indigo-50 text-indigo-700 rounded-full border border-indigo-100">CRM & KPI</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Quản lý Doanh số, Lead Pipeline & Năng suất Team</p>
+        </div>
+      </div>
+
+      <!-- Primary Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openModal('staffModal')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-2xs cursor-pointer">
+          <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+          <span>Nhân sự & KPI</span>
+          <span id="navStaffCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] bg-slate-100 text-slate-700 rounded-full">0</span>
+        </button>
+
+        <button onclick="openModal('sourcesModal')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-2xs cursor-pointer">
+          <i data-lucide="share-2" class="w-4 h-4 text-sky-600"></i>
+          <span>Nguồn Lead</span>
+          <span id="navSourceCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] bg-sky-50 text-sky-700 rounded-full">5</span>
+        </button>
+
+        <button onclick="openModal('customFieldsModal')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-2xs cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 text-purple-600"></i>
+          <span>Trường tùy chỉnh</span>
+          <span id="navFieldCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] bg-purple-50 text-purple-700 rounded-full">0</span>
+        </button>
+
+        <button onclick="openDealModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-xs cursor-pointer">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Thêm Lead / Đơn</span>
+        </button>
+
+        <!-- Dropdown Sao lưu / Xuất Excel -->
+        <div class="relative" id="backupDropdownWrapper">
+          <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition cursor-pointer">
+            <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+            <span>Xuất / Sao lưu</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <div id="backupMenu" class="hidden absolute right-0 mt-1.5 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-1.5 z-50">
+            <button onclick="exportToExcel(); toggleBackupMenu();" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>Xuất báo cáo Excel (.xlsx)</span>
+            </button>
+            <button onclick="exportToJSON(); toggleBackupMenu();" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+              <i data-lucide="download" class="w-4 h-4 text-blue-600"></i>
+              <span>Tải file sao lưu (.json)</span>
+            </button>
+            <label class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
+              <span>Khôi phục từ file (.json)</span>
+              <input type="file" accept=".json" onchange="importFromJSON(event); toggleBackupMenu();" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <button onclick="resetAllData()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer" title="Xóa toàn bộ dữ liệu về trạng thái trắng">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset trắng</span>
+        </button>
+
+        <button onclick="prepareAndPrintA4()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shadow-xs cursor-pointer">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>In Báo Cáo A4</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main id="mainContainer" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- PRINT HEADER (Chỉ hiển thị khi in A4) -->
+    <div id="printReportHeader" class="print-only hidden mb-3 pb-2 border-b-2 border-slate-800">
+      <div class="flex items-baseline justify-between gap-4">
+        <div>
+          <h1 id="printMainTitle" class="text-base font-extrabold uppercase tracking-tight text-slate-900">
+            BÁO CÁO DOANH SỐ & NĂNG SUẤT
+          </h1>
+          <p id="printSubMeta" class="text-[11px] font-medium text-slate-600 mt-0.5">
+            Phạm vi: Toàn bộ Team
+          </p>
+        </div>
+        <div class="text-right text-[10px] text-slate-500">
+          <span id="printGeneratedAt"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER & TIME CONTROL BAR (Ẩn khi in) -->
+    <section class="no-print bg-white rounded-xl border border-slate-200 p-3.5 mb-5 shadow-2xs">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Chế độ xem thời gian -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200/80">
+            <button id="modeBtn-day" onclick="setPeriodMode('day')" class="period-mode-btn px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">Theo Ngày</button>
+            <button id="modeBtn-week" onclick="setPeriodMode('week')" class="period-mode-btn px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">Theo Tuần</button>
+            <button id="modeBtn-month" onclick="setPeriodMode('month')" class="period-mode-btn px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">Theo Tháng</button>
+            <button id="modeBtn-custom" onclick="setPeriodMode('custom')" class="period-mode-btn px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">Tùy chọn</button>
+          </div>
+
+          <!-- Điều hướng tiến/lùi kỳ -->
+          <div id="periodNavigator" class="flex items-center gap-1">
+            <button onclick="shiftPeriod(-1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer" title="Kỳ trước">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button onclick="resetToCurrentPeriod()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer">
+              Hiện tại
+            </button>
+            <button onclick="shiftPeriod(1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer" title="Kỳ sau">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Bộ chọn giá trị thời gian tương ứng -->
+          <div id="picker-day" class="hidden items-center gap-1.5">
+            <input type="date" id="inputDay" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="picker-week" class="hidden items-center gap-1.5">
+            <input type="week" id="inputWeek" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span id="weekRangeLabel" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100"></span>
+          </div>
+
+          <div id="picker-month" class="flex items-center gap-1.5">
+            <input type="month" id="inputMonth" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="picker-custom" class="hidden items-center gap-1.5">
+            <input type="date" id="inputCustomStart" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg" />
+            <span class="text-xs text-slate-400">→</span>
+            <input type="date" id="inputCustomEnd" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+
+        <!-- Lọc nhân sự & Ngày công chuẩn quy đổi KPI -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5">
+            <label for="filterStaff" class="text-xs font-medium text-slate-500">Nhân sự:</label>
+            <select id="filterStaff" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">Toàn bộ Team</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200" title="Số ngày làm việc chuẩn trong tháng dùng để tự động quy đổi KPI Ngày & Tuần">
+            <span class="text-xs text-slate-500">Công chuẩn/tháng:</span>
+            <input type="number" id="workDaysInput" min="1" max="31" value="26" onchange="saveWorkDays()" class="w-12 px-1.5 py-0.5 text-xs font-bold text-center text-indigo-700 bg-white border border-slate-300 rounded" />
+            <span class="text-xs text-slate-500">ngày</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Nhập Nhanh 1 Dòng (Có chọn Nguồn Lead) -->
+      <div class="mt-3 pt-3 border-t border-slate-100">
+        <form id="quickAddForm" onsubmit="handleQuickAdd(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
+          <div class="lg:col-span-2">
+            <select id="qaStaff" required class="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- Chọn nhân sự --</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <input type="text" id="qaCustomer" required placeholder="Tên khách hàng / Công ty *" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="lg:col-span-2">
+            <select id="qaSource" class="w-full px-2.5 py-1.5 text-xs font-medium bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500">
+              <!-- Rendered dynamically -->
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <input type="text" id="qaProduct" placeholder="Sản phẩm / Hạng mục" class="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="lg:col-span-2">
+            <input type="number" id="qaValue" min="0" step="any" required placeholder="Giá trị đơn sau VAT *" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="lg:col-span-2 flex items-center gap-1.5">
+            <select id="qaStatus" class="w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="lead">🔵 Đang có</option>
+              <option value="expected">🟠 Dự kiến</option>
+              <option value="closed" selected>🟢 Đã chốt</option>
+              <option value="cancelled">⚪ Hủy</option>
+            </select>
+            <input type="date" id="qaDate" required class="hidden" />
+            <button type="submit" class="shrink-0 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition cursor-pointer" title="Lưu nhanh">
+              + Lưu
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- EMPTY STATE ONBOARDING GUIDE (Hiển thị khi chưa có dữ liệu) -->
+    <section id="emptyOnboardingBanner" class="no-print hidden mb-5 bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border border-indigo-200/80 rounded-2xl p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-indigo-600 text-white rounded-full mb-2">
+            Không gian làm việc trống
+          </span>
+          <h2 class="text-base font-bold text-slate-900">Bắt đầu thiết lập hệ thống theo dữ liệu thực tế của bạn</h2>
+          <p class="text-xs text-slate-600 mt-1">Thêm danh sách nhân sự cùng KPI tháng, điều chỉnh danh sách Nguồn Lead (nếu cần) và bắt đầu nhập Lead / Đơn hàng.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button onclick="openModal('staffModal')" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs cursor-pointer">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>1. Thêm Nhân sự & KPI</span>
+          </button>
+          <button onclick="openModal('sourcesModal')" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl cursor-pointer">
+            <i data-lucide="share-2" class="w-4 h-4 text-sky-600"></i>
+            <span>2. Chỉnh Nguồn Lead</span>
+          </button>
+          <button onclick="openDealModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl cursor-pointer">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>3. Nhập Lead / Đơn hàng</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 KPI SUMMARY CARDS -->
+    <section id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-5">
+      <!-- Card 1: Doanh thu đã chốt -->
+      <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Doanh thu đã chốt</span>
+          <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpiClosedRev" class="kpi-value text-xl font-extrabold text-emerald-600 tabular-nums">0 ₫</div>
+        <div class="mt-2">
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="text-slate-500">KPI kỳ: <strong id="kpiTargetRev" class="text-slate-700">0 ₫</strong></span>
+            <span id="kpiPercentText" class="font-bold text-emerald-600">0.0%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Dự kiến chốt -->
+      <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dự kiến chốt</span>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="hourglass" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpiExpectedRev" class="kpi-value text-xl font-extrabold text-amber-600 tabular-nums">0 ₫</div>
+        <div class="mt-2 space-y-0.5 text-[11px] text-slate-500">
+          <div class="flex justify-between">
+            <span>Số cơ hội báo giá/cọc:</span>
+            <strong id="kpiExpectedCount" class="text-slate-700">0 đơn</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>Quy đổi theo xác suất:</span>
+            <strong id="kpiWeightedRev" class="text-amber-700">0 ₫</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Lead đang có -->
+      <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Lead đang có</span>
+          <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="user-check" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpiLeadRev" class="kpi-value text-xl font-extrabold text-blue-600 tabular-nums">0 ₫</div>
+        <div class="mt-2 space-y-0.5 text-[11px] text-slate-500">
+          <div class="flex justify-between">
+            <span>Số Lead đang tư vấn:</span>
+            <strong id="kpiLeadCount" class="text-slate-700">0 lead</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>Tổng giá trị Pipeline:</span>
+            <strong id="kpiTotalPipeline" class="text-blue-700">0 ₫</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Tỷ lệ chốt đơn (Win Rate) -->
+      <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tỷ lệ chốt đơn</span>
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="target" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpiWinRate" class="kpi-value text-xl font-extrabold text-indigo-600 tabular-nums">0.0%</div>
+        <div class="mt-2 space-y-0.5 text-[11px] text-slate-500">
+          <div class="flex justify-between">
+            <span>Đã chốt / Tổng cơ hội:</span>
+            <strong id="kpiWinRatio" class="text-slate-700">0 / 0</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>Đơn hủy / trượt:</span>
+            <strong id="kpiCancelledCount" class="text-rose-600">0 đơn</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 5: Giá trị trung bình đơn (AOV) -->
+      <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Giá trị TB đơn (AOV)</span>
+          <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div id="kpiAOV" class="kpi-value text-xl font-extrabold text-purple-600 tabular-nums">0 ₫</div>
+        <div class="mt-2 space-y-0.5 text-[11px] text-slate-500">
+          <div class="flex justify-between">
+            <span>Đơn chốt lớn nhất:</span>
+            <strong id="kpiMaxDeal" class="text-slate-700">0 ₫</strong>
+          </div>
+          <div class="flex justify-between">
+            <span>Tổng đơn thành công:</span>
+            <strong id="kpiClosedCount" class="text-emerald-600">0 đơn</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARTS SECTION -->
+    <section id="chartsTopRow" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+      <!-- Bar Chart: Năng suất & Mục tiêu KPI theo nhân sự -->
+      <div class="chart-card lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Năng Suất & Mục Tiêu KPI Theo Nhân Sự</h3>
+            <p class="text-xs text-slate-500">So sánh Doanh số Thực tế, Dự kiến chốt và Chỉ tiêu KPI quy đổi</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md">Đơn vị: Triệu VNĐ</span>
+        </div>
+        <div class="relative h-64 w-full" id="staffChartWrapper">
+          <canvas id="staffPerformanceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Doughnut Chart: Cơ cấu giá trị phễu bán hàng -->
+      <div class="chart-card lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+        <div class="mb-3">
+          <h3 class="text-sm font-bold text-slate-900">Cơ Cấu Giá Trị Phễu Bán Hàng</h3>
+          <p class="text-xs text-slate-500">Tỷ trọng giá trị theo các giai đoạn Pipeline</p>
+        </div>
+        <div class="relative h-64 w-full flex items-center justify-center" id="funnelChartWrapper">
+          <canvas id="funnelDoughnutChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Line/Bar Chart: Xu hướng doanh thu & Lead phát sinh -->
+    <section class="chart-card bg-white rounded-xl border border-slate-200 p-4 mb-5 shadow-2xs">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="trendChartTitle" class="text-sm font-bold text-slate-900">Xu Hướng Doanh Thu & Lead Phát Sinh</h3>
+          <p class="text-xs text-slate-500">Đơn vị tính: Triệu VNĐ</p>
+        </div>
+      </div>
+      <div class="relative h-60 w-full" id="trendChartWrapper">
+        <canvas id="trendTimelineChart"></canvas>
+      </div>
+    </section>
+
+    <!-- STAFF PRODUCTIVITY RANKING TABLE -->
+    <section class="table-card bg-white rounded-xl border border-slate-200 shadow-2xs mb-5 overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="award" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Bảng Xếp Hạng & Đánh Giá Năng Suất Nhân Sự</h3>
+            <p id="rankingSubLabel" class="text-xs text-slate-500">Tự động quy đổi KPI theo kỳ báo cáo</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrapper overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <th class="py-2.5 px-3 text-center w-12">Top</th>
+              <th class="py-2.5 px-3">Nhân sự / Vị trí</th>
+              <th class="py-2.5 px-3 text-right">Lead đang có</th>
+              <th class="py-2.5 px-3 text-right">Dự kiến chốt</th>
+              <th class="py-2.5 px-3 text-center">Đơn chốt</th>
+              <th class="py-2.5 px-3 text-right">Doanh thu thực tế</th>
+              <th class="py-2.5 px-3 text-right">Chỉ tiêu KPI kỳ</th>
+              <th class="py-2.5 px-3 text-center">% Hoàn thành KPI</th>
+              <th class="py-2.5 px-3 text-center">Win Rate</th>
+              <th class="py-2.5 px-3 text-right">TB/Đơn (AOV)</th>
+              <th class="py-2.5 px-3 text-center">Xếp loại</th>
+            </tr>
+          </thead>
+          <tbody id="staffRankingBody" class="divide-y divide-slate-100 text-xs">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LEAD PIPELINE & DEALS TABLE -->
+    <section class="table-card bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+            <i data-lucide="briefcase" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Chi Tiết Lead Pipeline & Đơn Hàng Trong Kỳ</h3>
+            <p id="dealsCountLabel" class="text-xs text-slate-500">Hiển thị 0 bản ghi</p>
+          </div>
+        </div>
+
+        <!-- Bộ lọc trạng thái, Nguồn Lead & Tìm kiếm (Ẩn khi in) -->
+        <div class="no-print flex flex-wrap items-center gap-2">
+          <select id="filterSource" onchange="renderAll()" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">Tất cả nguồn</option>
+          </select>
+
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <button onclick="setStatusFilter('ALL')" id="stFilter-ALL" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Tất cả</button>
+            <button onclick="setStatusFilter('lead')" id="stFilter-lead" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Đang có</button>
+            <button onclick="setStatusFilter('expected')" id="stFilter-expected" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Dự kiến chốt</button>
+            <button onclick="setStatusFilter('closed')" id="stFilter-closed" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Đã chốt</button>
+            <button onclick="setStatusFilter('cancelled')" id="stFilter-cancelled" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Hủy/Trượt</button>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="searchInput" oninput="renderAll()" placeholder="Tìm khách, SĐT, nguồn, SP..." class="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-52" />
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrapper overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead id="dealsTableHead">
+            <!-- Rendered dynamically with Custom Fields -->
+          </thead>
+          <tbody id="dealsTableBody" class="divide-y divide-slate-100 text-xs">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL 1: QUẢN LÝ NHÂN SỰ & KPI ==================== -->
+  <div id="staffModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Quản Lý Nhân Sự & Định Mức KPI Tháng</h3>
+          <p class="text-xs text-slate-500">Chuyển đổi trạng thái Đang làm việc / Nghỉ việc để bảo toàn lịch sử doanh số</p>
+        </div>
+        <button onclick="closeModal('staffModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Form thêm / sửa nhân sự -->
+        <form id="staffForm" onsubmit="handleSaveStaff(event)" class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-4">
+          <input type="hidden" id="editStaffId" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Họ và tên nhân sự *</label>
+              <input type="text" id="staffNameInput" required placeholder="VD: Nguyễn Văn A" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Chức vụ / Vị trí</label>
+              <input type="text" id="staffRoleInput" placeholder="VD: Sales Executive" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">KPI Doanh số tháng (VNĐ) *</label>
+              <input type="number" id="staffKpiInput" min="0" step="any" required placeholder="VD: 150000000" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sm:col-span-2 flex items-end gap-1.5">
+              <button type="submit" id="staffSubmitBtn" class="w-full py-2 px-3 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition cursor-pointer">
+                + Thêm
+              </button>
+              <button type="button" id="staffCancelEditBtn" onclick="resetStaffForm()" class="hidden py-2 px-2.5 text-xs font-semibold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">
+                Hủy
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Danh sách nhân sự -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Nhân sự</th>
+                <th class="py-2.5 px-3">Vị trí</th>
+                <th class="py-2.5 px-3 text-right">KPI Tháng</th>
+                <th class="py-2.5 px-3 text-center">Trạng thái</th>
+                <th class="py-2.5 px-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="staffModalListBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CẤU HÌNH TRƯỜNG TÙY CHỈNH ==================== -->
+  <div id="customFieldsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Cấu Hình Trường Dữ Liệu Tùy Chỉnh (Custom Fields)</h3>
+          <p class="text-xs text-slate-500">Tự tạo các cột riêng (Khu vực, Mã HĐ, Link báo giá...) đồng bộ vào Form, Bảng, Excel và Bản in</p>
+        </div>
+        <button onclick="closeModal('customFieldsModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Gợi ý thêm nhanh -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-500 mr-1">Thêm nhanh gợi ý:</span>
+          <button type="button" onclick="quickCreatePresetField('Khu vực', 'select', 'Miền Bắc, Miền Trung, Miền Nam')" class="px-2.5 py-1 text-[11px] font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-md border border-purple-200 cursor-pointer">+ Khu vực</button>
+          <button type="button" onclick="quickCreatePresetField('Mã hợp đồng', 'text', '')" class="px-2.5 py-1 text-[11px] font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-md border border-purple-200 cursor-pointer">+ Mã hợp đồng</button>
+          <button type="button" onclick="quickCreatePresetField('Số lượng SP', 'number', '')" class="px-2.5 py-1 text-[11px] font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-md border border-purple-200 cursor-pointer">+ Số lượng SP</button>
+          <button type="button" onclick="quickCreatePresetField('Ngày giao dự kiến', 'date', '')" class="px-2.5 py-1 text-[11px] font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-md border border-purple-200 cursor-pointer">+ Ngày giao dự kiến</button>
+        </div>
+
+        <!-- Form thêm / sửa trường -->
+        <form id="customFieldForm" onsubmit="handleSaveCustomField(event)" class="bg-purple-50/60 border border-purple-100 rounded-xl p-4">
+          <input type="hidden" id="editFieldId" value="" />
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-4">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Tên trường dữ liệu *</label>
+              <input type="text" id="cfLabelInput" required placeholder="VD: Phân loại khách" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Kiểu dữ liệu</label>
+              <select id="cfTypeInput" onchange="toggleCfOptionsInput()" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg">
+                <option value="text">Văn bản ngắn (Text)</option>
+                <option value="number">Số (Number)</option>
+                <option value="select">Danh sách chọn (Select)</option>
+                <option value="date">Ngày tháng (Date)</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3" id="cfOptionsWrapper">
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Tùy chọn (cách nhau dấu phẩy)</label>
+              <input type="text" id="cfOptionsInput" disabled placeholder="Chỉ dùng cho Select" class="w-full px-3 py-2 text-xs bg-slate-100 border border-slate-300 rounded-lg disabled:opacity-60" />
+            </div>
+            <div class="sm:col-span-2 flex items-end gap-1.5">
+              <button type="submit" id="cfSubmitBtn" class="w-full py-2 px-3 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition cursor-pointer">
+                + Tạo
+              </button>
+              <button type="button" id="cfCancelBtn" onclick="resetCustomFieldForm()" class="hidden py-2 px-2 text-xs font-semibold text-slate-600 bg-white border border-slate-300 rounded-lg cursor-pointer">
+                Hủy
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Danh sách các trường đã tạo -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Tên trường</th>
+                <th class="py-2.5 px-3">Kiểu dữ liệu</th>
+                <th class="py-2.5 px-3">Tùy chọn / Ghi chú</th>
+                <th class="py-2.5 px-3 text-center">Hiện cột bảng</th>
+                <th class="py-2.5 px-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="customFieldsListBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: THÊM / SỬA CHI TIẾT LEAD & ĐƠN HÀNG ==================== -->
+  <div id="dealModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="dealModalTitle" class="text-base font-bold text-slate-900">Thêm Lead / Đơn Hàng Mới</h3>
+          <p class="text-xs text-slate-500">Nhập đầy đủ thông tin khách hàng, nguồn Lead và giá trị hợp đồng (hỗ trợ số lẻ VAT)</p>
+        </div>
+        <button onclick="closeModal('dealModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="dealForm" onsubmit="handleSaveDeal(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editDealId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nhân sự phụ trách *</label>
+            <select id="dealStaffSelect" required class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              <option value="">-- Chọn nhân sự --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Ngày ghi nhận / Chốt *</label>
+            <input type="date" id="dealDateInput" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tên khách hàng / Doanh nghiệp *</label>
+            <input type="text" id="dealCustomerInput" required placeholder="VD: Công ty TNHH ABC" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Số điện thoại / Liên hệ</label>
+            <input type="text" id="dealPhoneInput" placeholder="VD: 0905xxxxxx" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-bold text-slate-700">Nguồn Lead</label>
+              <button type="button" onclick="openModal('sourcesModal')" class="text-[11px] font-semibold text-sky-600 hover:text-sky-700 hover:underline flex items-center gap-0.5 cursor-pointer" title="Thêm, sửa hoặc xóa danh sách nguồn">
+                <i data-lucide="settings-2" class="w-3 h-3"></i>
+                <span>Chỉnh sửa nguồn</span>
+              </button>
+            </div>
+            <select id="dealSourceSelect" onchange="handleDealSourceSelectChange()" class="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500">
+              <!-- Rendered dynamically -->
+            </select>
+            <input type="text" id="dealSourceCustomInput" placeholder="Nhập tên nguồn khác..." class="hidden mt-1.5 w-full px-3 py-1.5 text-xs bg-sky-50/50 border border-sky-300 rounded-lg focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Sản phẩm / Hạng mục</label>
+            <input type="text" id="dealProductInput" placeholder="VD: Áo thun đồng phục 100 cái" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Giá trị đơn hàng (VNĐ) *</label>
+            <input type="number" id="dealValueInput" min="0" step="any" required placeholder="VD: 25488000" class="w-full px-3 py-2 text-xs font-bold text-emerald-700 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Trạng thái Pipeline *</label>
+            <select id="dealStatusSelect" onchange="autoAdjustProbability()" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              <option value="lead">🔵 Lead đang có (Tư vấn)</option>
+              <option value="expected">🟠 Dự kiến chốt (Báo giá/Cọc)</option>
+              <option value="closed">🟢 Đã chốt (Doanh thu)</option>
+              <option value="cancelled">⚪ Hủy / Trượt</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Xác suất chốt (%)</label>
+            <input type="number" id="dealProbInput" min="0" max="100" step="any" value="30" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Khu vực render các trường tùy chỉnh (Custom Fields) -->
+        <div id="dealCustomFieldsContainer" class="hidden pt-3 border-t border-slate-200">
+          <h4 class="text-xs font-bold text-purple-700 mb-2.5 flex items-center gap-1.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Thông tin trường tùy chỉnh</span>
+          </h4>
+          <div id="dealCustomFieldsInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Ghi chú tiến độ / Yêu cầu khách hàng</label>
+          <textarea id="dealNoteInput" rows="2" placeholder="Ghi chú chi tiết về đơn hàng, lịch hẹn gọi lại..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('dealModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+            Hủy bỏ
+          </button>
+          <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs cursor-pointer">
+            Lưu thông tin
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: QUẢN LÝ & CHỈNH SỬA NGUỒN LEAD ==================== -->
+  <div id="sourcesModal" class="no-print hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Quản Lý Danh Sách Nguồn Lead</h3>
+          <p class="text-xs text-slate-500">Thêm mới, đổi tên hoặc sắp xếp các nguồn khách hàng của team</p>
+        </div>
+        <button onclick="closeModal('sourcesModal')" class="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="sourceForm" onsubmit="handleSaveSource(event)" class="bg-sky-50/70 border border-sky-200/80 rounded-xl p-3.5 flex items-center gap-2">
+          <input type="hidden" id="editSourceIndex" value="" />
+          <input type="text" id="sourceNameInput" required placeholder="Nhập tên nguồn (VD: Khách out, Pancake, Zalo...)" class="flex-1 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500" />
+          <button type="submit" id="sourceSubmitBtn" class="px-3.5 py-2 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition cursor-pointer shrink-0">
+            + Thêm nguồn
+          </button>
+          <button type="button" id="sourceCancelEditBtn" onclick="resetSourceForm()" class="hidden px-2.5 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer shrink-0">
+            Hủy
+          </button>
+        </form>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3 w-12 text-center">#</th>
+                <th class="py-2.5 px-3">Tên nguồn Lead</th>
+                <th class="py-2.5 px-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="sourcesListBody" class="divide-y divide-slate-100">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" onclick="restoreDefaultSources()" class="text-[11px] font-semibold text-slate-500 hover:text-sky-600 underline cursor-pointer">
+            Khôi phục 5 nguồn mặc định
+          </button>
+          <button type="button" onclick="closeModal('sourcesModal')" class="px-4 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+            Xong
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="no-print fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'salespulse_pro_v2_data';
+
+    const DEFAULT_SOURCES = [
+      'Khách out',
+      'Pancake',
+      'Khách cũ',
+      'Khách anh Tú',
+      'Khách trực tiếp'
+    ];
+
+    let appState = {
+      staff: [],        // { id, name, role, monthlyKpi, active }
+      deals: [],        // { id, staffId, customer, phone, source, product, value, status, probability, date, note, customValues: {} }
+      customFields: [], // { id, label, type, options: [], visible: true }
+      sources: [...DEFAULT_SOURCES],
+      workDays: 26
+    };
+
+    let uiState = {
+      periodMode: 'month', // 'day' | 'week' | 'month' | 'custom'
+      statusFilter: 'ALL'
+    };
+
+    let charts = {
+      staff: null,
+      funnel: null,
+      trend: null
+    };
+
+    // ==================== INITIALIZATION ====================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.staff = Array.isArray(parsed.staff) ? parsed.staff : [];
+          appState.deals = Array.isArray(parsed.deals) ? parsed.deals : [];
+          appState.customFields = Array.isArray(parsed.customFields) ? parsed.customFields : [];
+          appState.sources = Array.isArray(parsed.sources) && parsed.sources.length > 0
+            ? parsed.sources
+            : [...DEFAULT_SOURCES];
+          appState.workDays = Number(parsed.workDays) > 0 ? Number(parsed.workDays) : 26;
+        }
+      } catch (e) {
+        console.error('Lỗi đọc dữ liệu localStorage:', e);
+      }
+      document.getElementById('workDaysInput').value = appState.workDays;
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function initDates() {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const todayStr = `${yyyy}-${mm}-${dd}`;
+
+      document.getElementById('inputDay').value = todayStr;
+      document.getElementById('inputMonth').value = `${yyyy}-${mm}`;
+      document.getElementById('inputWeek').value = getISOWeekString(today);
+      document.getElementById('inputCustomStart').value = `${yyyy}-${mm}-01`;
+      document.getElementById('inputCustomEnd').value = todayStr;
+      document.getElementById('qaDate').value = todayStr;
+    }
+
+    // ==================== DATE & PERIOD HELPERS ====================
+    function getISOWeekString(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function getWeekDateRange(weekStr) {
+      const [yearStr, wStr] = weekStr.split('-W');
+      const year = parseInt(yearStr, 10);
+      const week = parseInt(wStr, 10);
+      const simple = new Date(year, 0, 1 + (week - 1) * 7);
+      const dow = simple.getDay();
+      const monday = new Date(simple);
+      if (dow <= 4) {
+        monday.setDate(simple.getDate() - simple.getDay() + 1);
+      } else {
+        monday.setDate(simple.getDate() + 8 - simple.getDay());
+      }
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+      return { start: formatYMD(monday), end: formatYMD(sunday), monday, sunday };
+    }
+
+    function formatYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDMY(ymd) {
+      if (!ymd) return '';
+      const [y, m, d] = ymd.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDM(ymd) {
+      if (!ymd) return '';
+      const [, m, d] = ymd.split('-');
+      return `${d}/${m}`;
+    }
+
+    function getActivePeriodInfo() {
+      const mode = uiState.periodMode;
+      const workDays = appState.workDays || 26;
+
+      if (mode === 'day') {
+        const dayVal = document.getElementById('inputDay').value || formatYMD(new Date());
+        return {
+          mode,
+          start: dayVal,
+          end: dayVal,
+          kpiFactor: 1 / workDays,
+          printTitle: `BÁO CÁO DOANH SỐ & NĂNG SUẤT NGÀY ${formatDMY(dayVal)}`,
+          shortLabel: `Ngày ${formatDMY(dayVal)} (Quy đổi 1/${workDays} KPI tháng)`
+        };
+      }
+
+      if (mode === 'week') {
+        const weekVal = document.getElementById('inputWeek').value || getISOWeekString(new Date());
+        const { start, end } = getWeekDateRange(weekVal);
+        const weekNum = weekVal.split('-W')[1];
+        document.getElementById('weekRangeLabel').textContent = `T2 ${formatDM(start)} - CN ${formatDM(end)}`;
+        return {
+          mode,
+          start,
+          end,
+          kpiFactor: 0.25,
+          printTitle: `BÁO CÁO DOANH SỐ & NĂNG SUẤT TUẦN ${weekNum} (${formatDMY(start)} - ${formatDMY(end)})`,
+          shortLabel: `Tuần ${weekNum} (${formatDM(start)} - ${formatDM(end)}) • Quy đổi 25% KPI tháng`
+        };
+      }
+
+      if (mode === 'month') {
+        const monthVal = document.getElementById('inputMonth').value || formatYMD(new Date()).slice(0, 7);
+        const [y, m] = monthVal.split('-').map(Number);
+        const lastDay = new Date(y, m, 0).getDate();
+        const start = `${monthVal}-01`;
+        const end = `${monthVal}-${String(lastDay).padStart(2, '0')}`;
+        return {
+          mode,
+          start,
+          end,
+          kpiFactor: 1,
+          printTitle: `BÁO CÁO DOANH SỐ & NĂNG SUẤT THÁNG ${String(m).padStart(2, '0')}/${y}`,
+          shortLabel: `Tháng ${String(m).padStart(2, '0')}/${y} • 100% KPI tháng`
+        };
+      }
+
+      // custom
+      const start = document.getElementById('inputCustomStart').value || formatYMD(new Date());
+      const end = document.getElementById('inputCustomEnd').value || start;
+      const diffDays = Math.max(1, Math.round((new Date(end) - new Date(start)) / 86400000) + 1);
+      return {
+        mode,
+        start,
+        end,
+        kpiFactor: diffDays / workDays,
+        printTitle: `BÁO CÁO DOANH SỐ & NĂNG SUẤT (${formatDMY(start)} - ${formatDMY(end)})`,
+        shortLabel: `Từ ${formatDMY(start)} đến ${formatDMY(end)} (${diffDays} ngày)`
+      };
+    }
+
+    function setPeriodMode(mode) {
+      uiState.periodMode = mode;
+      ['day', 'week', 'month', 'custom'].forEach(m => {
+        const btn = document.getElementById(`modeBtn-${m}`);
+        const picker = document.getElementById(`picker-${m}`);
+        if (m === mode) {
+          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-2xs');
+          btn.classList.remove('text-slate-600');
+          picker.classList.remove('hidden');
+          picker.classList.add('flex');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-2xs');
+          btn.classList.add('text-slate-600');
+          picker.classList.add('hidden');
+          picker.classList.remove('flex');
+        }
+      });
+      document.getElementById('periodNavigator').style.display = mode === 'custom' ? 'none' : 'flex';
+      renderAll();
+    }
+
+    function shiftPeriod(delta) {
+      const mode = uiState.periodMode;
+      if (mode === 'day') {
+        const cur = new Date(document.getElementById('inputDay').value);
+        cur.setDate(cur.getDate() + delta);
+        document.getElementById('inputDay').value = formatYMD(cur);
+      } else if (mode === 'week') {
+        const { monday } = getWeekDateRange(document.getElementById('inputWeek').value);
+        monday.setDate(monday.getDate() + delta * 7);
+        document.getElementById('inputWeek').value = getISOWeekString(monday);
+      } else if (mode === 'month') {
+        const [y, m] = document.getElementById('inputMonth').value.split('-').map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        document.getElementById('inputMonth').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+      renderAll();
+    }
+
+    function resetToCurrentPeriod() {
+      initDates();
+      renderAll();
+    }
+
+    function saveWorkDays() {
+      const val = parseInt(document.getElementById('workDaysInput').value, 10);
+      appState.workDays = val > 0 && val <= 31 ? val : 26;
+      document.getElementById('workDaysInput').value = appState.workDays;
+      saveState();
+      renderAll();
+    }
+
+    // ==================== CURRENCY & FORMATTING (HỖ TRỢ SỐ LẺ VAT CHÍNH XÁC) ====================
+    function formatVND(amount) {
+      const num = Number(amount) || 0;
+      return num.toLocaleString('vi-VN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }) + ' ₫';
+    }
+
+    function formatShortMoney(amount) {
+      const num = Number(amount) || 0;
+      if (num >= 1e9) return (num / 1e9).toFixed(3).replace(/\.?0+$/, '') + ' Tỷ';
+      if (num >= 1e6) return (num / 1e6).toFixed(3).replace(/\.?0+$/, '') + ' Tr';
+      if (num >= 1e3) return (num / 1e3).toFixed(2).replace(/\.?0+$/, '') + ' K';
+      return num.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' ₫';
+    }
+
+    function showToast(message, type = 'success') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+      el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300`;
+      el.textContent = message;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // ==================== LEAD SOURCES MANAGEMENT ====================
+    function handleSaveSource(e) {
+      e.preventDefault();
+      const idxStr = document.getElementById('editSourceIndex').value;
+      const name = document.getElementById('sourceNameInput').value.trim();
+      if (!name) return;
+
+      if (idxStr !== '') {
+        const idx = parseInt(idxStr, 10);
+        const oldName = appState.sources[idx];
+        appState.sources[idx] = name;
+        if (oldName && oldName !== name) {
+          appState.deals.forEach(d => {
+            if (d.source === oldName) d.source = name;
+          });
+        }
+        showToast(`Đã đổi tên nguồn thành "${name}"`);
+      } else {
+        if (appState.sources.some(s => s.toLowerCase() === name.toLowerCase())) {
+          showToast(`Nguồn "${name}" đã tồn tại`, 'info');
+          return;
+        }
+        appState.sources.push(name);
+        showToast(`Đã thêm nguồn "${name}"`);
+      }
+
+      resetSourceForm();
+      saveState();
+      renderAll();
+    }
+
+    function editSource(idx) {
+      const val = appState.sources[idx];
+      if (!val) return;
+      document.getElementById('editSourceIndex').value = idx;
+      document.getElementById('sourceNameInput').value = val;
+      document.getElementById('sourceSubmitBtn').textContent = 'Cập nhật';
+      document.getElementById('sourceCancelEditBtn').classList.remove('hidden');
+      document.getElementById('sourceNameInput').focus();
+    }
+
+    function deleteSource(idx) {
+      const name = appState.sources[idx];
+      if (!confirm(`Xóa nguồn "${name}" khỏi danh sách chọn? (Các đơn đã lưu trước đó vẫn giữ nguyên tên nguồn)`)) return;
+      appState.sources.splice(idx, 1);
+      if (document.getElementById('editSourceIndex').value === String(idx)) {
+        resetSourceForm();
+      }
+      saveState();
+      renderAll();
+      showToast(`Đã xóa nguồn "${name}"`, 'info');
+    }
+
+    function resetSourceForm() {
+      document.getElementById('editSourceIndex').value = '';
+      document.getElementById('sourceForm').reset();
+      document.getElementById('sourceSubmitBtn').textContent = '+ Thêm nguồn';
+      document.getElementById('sourceCancelEditBtn').classList.add('hidden');
+    }
+
+    function restoreDefaultSources() {
+      if (!confirm('Khôi phục danh sách 5 nguồn mặc định (Khách out, Pancake, Khách cũ, Khách anh Tú, Khách trực tiếp)?')) return;
+      appState.sources = [...DEFAULT_SOURCES];
+      resetSourceForm();
+      saveState();
+      renderAll();
+      showToast('Đã khôi phục 5 nguồn mặc định');
+    }
+
+    function handleDealSourceSelectChange() {
+      const sel = document.getElementById('dealSourceSelect');
+      const customInp = document.getElementById('dealSourceCustomInput');
+      if (sel.value === '__CUSTOM__') {
+        customInp.classList.remove('hidden');
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+        customInp.value = '';
+      }
+    }
+
+    function renderSourcesSelectorsAndModal() {
+      document.getElementById('navSourceCount').textContent = appState.sources.length;
+
+      // 1. Quick Add Select
+      const qaSel = document.getElementById('qaSource');
+      const prevQa = qaSel.value;
+      qaSel.innerHTML = `<option value="">-- Chọn nguồn --</option>` +
+        appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if ([...qaSel.options].some(o => o.value === prevQa)) qaSel.value = prevQa;
+
+      // 2. Table Filter Select
+      const filterSel = document.getElementById('filterSource');
+      const prevFilter = filterSel.value;
+      filterSel.innerHTML = `<option value="ALL">Tất cả nguồn</option>` +
+        appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
+
+      // 3. Deal Modal Select
+      const dealSel = document.getElementById('dealSourceSelect');
+      const prevDeal = dealSel.value;
+      dealSel.innerHTML = `<option value="">-- Chọn nguồn Lead --</option>` +
+        appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
+        `<option value="__CUSTOM__">+ Nguồn khác (Tự nhập)...</option>`;
+      if ([...dealSel.options].some(o => o.value === prevDeal)) dealSel.value = prevDeal;
+
+      // 4. Sources Modal Table
+      const tbody = document.getElementById('sourcesListBody');
+      if (appState.sources.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-5 text-center text-slate-400">Chưa có nguồn nào. Hãy thêm nguồn ở ô phía trên.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.sources.map((src, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-center font-semibold text-slate-400">${idx + 1}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(src)}</td>
+          <td class="py-2.5 px-3 text-right space-x-1">
+            <button type="button" onclick="editSource(${idx})" class="px-2 py-1 text-[11px] font-medium text-sky-600 hover:bg-sky-50 rounded cursor-pointer">Sửa</button>
+            <button type="button" onclick="deleteSource(${idx})" class="px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 rounded cursor-pointer">Xóa</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== STAFF MANAGEMENT ====================
+    function handleSaveStaff(e) {
+      e.preventDefault();
+      const id = document.getElementById('editStaffId').value;
+      const name = document.getElementById('staffNameInput').value.trim();
+      const role = document.getElementById('staffRoleInput').value.trim() || 'Sales Executive';
+      const monthlyKpi = Number(document.getElementById('staffKpiInput').value) || 0;
+
+      if (!name) return;
+
+      if (id) {
+        const idx = appState.staff.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          appState.staff[idx] = { ...appState.staff[idx], name, role, monthlyKpi };
+          showToast('Đã cập nhật thông tin nhân sự');
+        }
+      } else {
+        appState.staff.push({
+          id: 'st_' + Date.now(),
+          name,
+          role,
+          monthlyKpi,
+          active: true
+        });
+        showToast('Đã thêm nhân sự mới');
+      }
+
+      resetStaffForm();
+      saveState();
+      renderAll();
+    }
+
+    function editStaff(id) {
+      const st = appState.staff.find(s => s.id === id);
+      if (!st) return;
+      document.getElementById('editStaffId').value = st.id;
+      document.getElementById('staffNameInput').value = st.name;
+      document.getElementById('staffRoleInput').value = st.role;
+      document.getElementById('staffKpiInput').value = st.monthlyKpi;
+      document.getElementById('staffSubmitBtn').textContent = 'Cập nhật';
+      document.getElementById('staffCancelEditBtn').classList.remove('hidden');
+    }
+
+    function resetStaffForm() {
+      document.getElementById('editStaffId').value = '';
+      document.getElementById('staffForm').reset();
+      document.getElementById('staffSubmitBtn').textContent = '+ Thêm';
+      document.getElementById('staffCancelEditBtn').classList.add('hidden');
+    }
+
+    function toggleStaffActive(id) {
+      const st = appState.staff.find(s => s.id === id);
+      if (!st) return;
+      st.active = !st.active;
+      saveState();
+      renderAll();
+      showToast(st.active ? `Đã kích hoạt lại: ${st.name}` : `Đã chuyển ${st.name} sang trạng thái Nghỉ việc`, 'info');
+    }
+
+    function renderStaffSelectorsAndModal() {
+      const filterSelect = document.getElementById('filterStaff');
+      const currentFilter = filterSelect.value;
+      filterSelect.innerHTML = `<option value="ALL">Toàn bộ Team (${appState.staff.length})</option>`;
+      appState.staff.forEach(s => {
+        const statusTag = s.active ? '' : ' (Đã nghỉ)';
+        filterSelect.innerHTML += `<option value="${s.id}">${s.name}${statusTag}</option>`;
+      });
+      if ([...filterSelect.options].some(o => o.value === currentFilter)) {
+        filterSelect.value = currentFilter;
+      }
+
+      // Quick Add & Deal Modal selects
+      const activeStaff = appState.staff.filter(s => s.active);
+      ['qaStaff', 'dealStaffSelect'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">-- Chọn nhân sự --</option>`;
+        activeStaff.forEach(s => {
+          sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+        });
+        if (activeStaff.length === 1 && !prev) {
+          sel.value = activeStaff[0].id;
+        } else if ([...sel.options].some(o => o.value === prev)) {
+          sel.value = prev;
+        }
+      });
+
+      document.getElementById('navStaffCount').textContent = activeStaff.length;
+
+      // Modal List
+      const tbody = document.getElementById('staffModalListBody');
+      if (appState.staff.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có nhân sự nào. Hãy thêm nhân sự ở biểu mẫu phía trên.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = appState.staff.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escapeHtml(s.role)}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-indigo-700 tabular-nums">${formatVND(s.monthlyKpi)}</td>
+          <td class="py-2.5 px-3 text-center">
+            ${s.active
+              ? `<span class="px-2 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">Đang làm việc</span>`
+              : `<span class="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 text-slate-500 rounded-full border border-slate-200">Nghỉ việc</span>`
+            }
+          </td>
+          <td class="py-2.5 px-3 text-right space-x-1">
+            <button onclick="editStaff('${s.id}')" class="px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 rounded cursor-pointer">Sửa</button>
+            <button onclick="toggleStaffActive('${s.id}')" class="px-2 py-1 text-[11px] font-medium ${s.active ? 'text-rose-600 hover:bg-rose-50' : 'text-emerald-600 hover:bg-emerald-50'} rounded cursor-pointer">
+              ${s.active ? 'Cho nghỉ việc' : 'Làm lại'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== CUSTOM FIELDS MANAGEMENT ====================
+    function toggleCfOptionsInput() {
+      const type = document.getElementById('cfTypeInput').value;
+      const optInput = document.getElementById('cfOptionsInput');
+      if (type === 'select') {
+        optInput.disabled = false;
+        optInput.classList.remove('bg-slate-100');
+        optInput.classList.add('bg-white');
+        optInput.placeholder = 'VD: Miền Bắc, Miền Trung, Miền Nam';
+      } else {
+        optInput.disabled = true;
+        optInput.value = '';
+        optInput.classList.add('bg-slate-100');
+        optInput.classList.remove('bg-white');
+        optInput.placeholder = 'Chỉ dùng cho Select';
+      }
+    }
+
+    function quickCreatePresetField(label, type, optionsStr) {
+      if (appState.customFields.some(f => f.label.toLowerCase() === label.toLowerCase())) {
+        showToast(`Trường "${label}" đã tồn tại`, 'info');
+        return;
+      }
+      appState.customFields.push({
+        id: 'cf_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+        label,
+        type,
+        options: optionsStr ? optionsStr.split(',').map(s => s.trim()).filter(Boolean) : [],
+        visible: true
+      });
+      saveState();
+      renderAll();
+      showToast(`Đã thêm trường "${label}"`);
+    }
+
+    function handleSaveCustomField(e) {
+      e.preventDefault();
+      const id = document.getElementById('editFieldId').value;
+      const label = document.getElementById('cfLabelInput').value.trim();
+      const type = document.getElementById('cfTypeInput').value;
+      const rawOpts = document.getElementById('cfOptionsInput').value;
+      const options = type === 'select'
+        ? rawOpts.split(',').map(s => s.trim()).filter(Boolean)
+        : [];
+
+      if (!label) return;
+
+      if (id) {
+        const idx = appState.customFields.findIndex(f => f.id === id);
+        if (idx !== -1) {
+          appState.customFields[idx] = { ...appState.customFields[idx], label, type, options };
+          showToast('Đã cập nhật trường tùy chỉnh');
+        }
+      } else {
+        appState.customFields.push({
+          id: 'cf_' + Date.now(),
+          label,
+          type,
+          options,
+          visible: true
+        });
+        showToast('Đã tạo trường tùy chỉnh mới');
+      }
+
+      resetCustomFieldForm();
+      saveState();
+      renderAll();
+    }
+
+    function editCustomField(id) {
+      const cf = appState.customFields.find(f => f.id === id);
+      if (!cf) return;
+      document.getElementById('editFieldId').value = cf.id;
+      document.getElementById('cfLabelInput').value = cf.label;
+      document.getElementById('cfTypeInput').value = cf.type;
+      toggleCfOptionsInput();
+      document.getElementById('cfOptionsInput').value = (cf.options || []).join(', ');
+      document.getElementById('cfSubmitBtn').textContent = 'Cập nhật';
+      document.getElementById('cfCancelBtn').classList.remove('hidden');
+    }
+
+    function resetCustomFieldForm() {
+      document.getElementById('editFieldId').value = '';
+      document.getElementById('customFieldForm').reset();
+      toggleCfOptionsInput();
+      document.getElementById('cfSubmitBtn').textContent = '+ Tạo';
+      document.getElementById('cfCancelBtn').classList.add('hidden');
+    }
+
+    function toggleCustomFieldVisibility(id) {
+      const cf = appState.customFields.find(f => f.id === id);
+      if (!cf) return;
+      cf.visible = !cf.visible;
+      saveState();
+      renderAll();
+    }
+
+    function deleteCustomField(id) {
+      if (!confirm('Xóa trường tùy chỉnh này? Dữ liệu của cột này trong các đơn hàng sẽ bị ẩn.')) return;
+      appState.customFields = appState.customFields.filter(f => f.id !== id);
+      saveState();
+      renderAll();
+      showToast('Đã xóa trường tùy chỉnh', 'info');
+    }
+
+    function renderCustomFieldsModal() {
+      document.getElementById('navFieldCount').textContent = appState.customFields.length;
+      const tbody = document.getElementById('customFieldsListBody');
+      if (appState.customFields.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có trường tùy chỉnh nào. Bạn có thể tạo ở trên hoặc chọn nhanh từ gợi ý.</td></tr>`;
+        return;
+      }
+
+      const typeNames = { text: 'Văn bản', number: 'Số', select: 'Danh sách chọn', date: 'Ngày tháng' };
+      tbody.innerHTML = appState.customFields.map(cf => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(cf.label)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${typeNames[cf.type] || cf.type}</td>
+          <td class="py-2.5 px-3 text-slate-500">${cf.options && cf.options.length ? escapeHtml(cf.options.join(', ')) : '—'}</td>
+          <td class="py-2.5 px-3 text-center">
+            <input type="checkbox" ${cf.visible ? 'checked' : ''} onchange="toggleCustomFieldVisibility('${cf.id}')" class="w-4 h-4 accent-purple-600 cursor-pointer" />
+          </td>
+          <td class="py-2.5 px-3 text-right space-x-1">
+            <button onclick="editCustomField('${cf.id}')" class="px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 rounded cursor-pointer">Sửa</button>
+            <button onclick="deleteCustomField('${cf.id}')" class="px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50 rounded cursor-pointer">Xóa</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== DEALS / LEAD PIPELINE MANAGEMENT ====================
+    function handleQuickAdd(e) {
+      e.preventDefault();
+      if (appState.staff.length === 0) {
+        showToast('Vui lòng thêm ít nhất 1 nhân sự trước khi nhập đơn!', 'error');
+        openModal('staffModal');
+        return;
+      }
+      const staffId = document.getElementById('qaStaff').value;
+      const customer = document.getElementById('qaCustomer').value.trim();
+      const source = document.getElementById('qaSource').value;
+      const product = document.getElementById('qaProduct').value.trim();
+      const value = Number(document.getElementById('qaValue').value) || 0;
+      const status = document.getElementById('qaStatus').value;
+      const date = document.getElementById('qaDate').value;
+
+      if (!staffId || !customer || !date) return;
+
+      const defaultProb = status === 'closed' ? 100 : status === 'expected' ? 70 : status === 'lead' ? 30 : 0;
+
+      appState.deals.unshift({
+        id: 'dl_' + Date.now(),
+        staffId,
+        customer,
+        phone: '',
+        source,
+        product,
+        value,
+        status,
+        probability: defaultProb,
+        date,
+        note: '',
+        customValues: {}
+      });
+
+      document.getElementById('qaCustomer').value = '';
+      document.getElementById('qaProduct').value = '';
+      document.getElementById('qaValue').value = '';
+      saveState();
+      renderAll();
+      showToast('Đã thêm bản ghi mới thành công');
+    }
+
+    function openDealModal(dealId = null) {
+      if (appState.staff.length === 0) {
+        showToast('Hãy thêm nhân sự trước khi tạo Lead / Đơn hàng!', 'error');
+        openModal('staffModal');
+        return;
+      }
+
+      const form = document.getElementById('dealForm');
+      form.reset();
+      document.getElementById('editDealId').value = '';
+      document.getElementById('dealModalTitle').textContent = 'Thêm Lead / Đơn Hàng Mới';
+      document.getElementById('dealDateInput').value = document.getElementById('qaDate').value || formatYMD(new Date());
+      document.getElementById('dealSourceCustomInput').classList.add('hidden');
+      document.getElementById('dealSourceCustomInput').value = '';
+
+      // Render custom fields inputs
+      const cfContainer = document.getElementById('dealCustomFieldsContainer');
+      const cfInputs = document.getElementById('dealCustomFieldsInputs');
+      if (appState.customFields.length > 0) {
+        cfContainer.classList.remove('hidden');
+        cfInputs.innerHTML = appState.customFields.map(cf => {
+          if (cf.type === 'select') {
+            const opts = (cf.options || []).map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+            return `
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">${escapeHtml(cf.label)}</label>
+                <select id="cf_val_${cf.id}" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg">
+                  <option value="">-- Chọn --</option>
+                  ${opts}
+                </select>
+              </div>
+            `;
+          }
+          const stepAttr = cf.type === 'number' ? 'step="any"' : '';
+          return `
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">${escapeHtml(cf.label)}</label>
+              <input type="${cf.type}" ${stepAttr} id="cf_val_${cf.id}" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg" />
+            </div>
+          `;
+        }).join('');
+      } else {
+        cfContainer.classList.add('hidden');
+        cfInputs.innerHTML = '';
+      }
+
+      if (dealId) {
+        const d = appState.deals.find(item => item.id === dealId);
+        if (d) {
+          document.getElementById('editDealId').value = d.id;
+          document.getElementById('dealModalTitle').textContent = 'Chỉnh Sửa Lead / Đơn Hàng';
+          const sel = document.getElementById('dealStaffSelect');
+          if (![...sel.options].some(o => o.value === d.staffId)) {
+            const st = appState.staff.find(s => s.id === d.staffId);
+            if (st) sel.innerHTML += `<option value="${st.id}">${st.name} (Đã nghỉ)</option>`;
+          }
+          sel.value = d.staffId;
+          document.getElementById('dealDateInput').value = d.date;
+          document.getElementById('dealCustomerInput').value = d.customer;
+          document.getElementById('dealPhoneInput').value = d.phone || '';
+
+          const srcSel = document.getElementById('dealSourceSelect');
+          const srcCustom = document.getElementById('dealSourceCustomInput');
+          if (!d.source) {
+            srcSel.value = '';
+          } else if (appState.sources.includes(d.source)) {
+            srcSel.value = d.source;
+          } else {
+            srcSel.value = '__CUSTOM__';
+            srcCustom.classList.remove('hidden');
+            srcCustom.value = d.source;
+          }
+
+          document.getElementById('dealProductInput').value = d.product || '';
+          document.getElementById('dealValueInput').value = d.value;
+          document.getElementById('dealStatusSelect').value = d.status;
+          document.getElementById('dealProbInput').value = d.probability ?? 30;
+          document.getElementById('dealNoteInput').value = d.note || '';
+
+          appState.customFields.forEach(cf => {
+            const el = document.getElementById(`cf_val_${cf.id}`);
+            if (el && d.customValues && d.customValues[cf.id] !== undefined) {
+              el.value = d.customValues[cf.id];
+            }
+          });
+        }
+      } else {
+        const activeStaff = appState.staff.filter(s => s.active);
+        if (activeStaff.length > 0) {
+          document.getElementById('dealStaffSelect').value = activeStaff[0].id;
+        }
+      }
+
+      openModal('dealModal');
+    }
+
+    function autoAdjustProbability() {
+      const st = document.getElementById('dealStatusSelect').value;
+      const probEl = document.getElementById('dealProbInput');
+      if (st === 'closed') probEl.value = 100;
+      else if (st === 'expected') probEl.value = 70;
+      else if (st === 'lead') probEl.value = 30;
+      else probEl.value = 0;
+    }
+
+    function handleSaveDeal(e) {
+      e.preventDefault();
+      const id = document.getElementById('editDealId').value;
+      const staffId = document.getElementById('dealStaffSelect').value;
+      const date = document.getElementById('dealDateInput').value;
+      const customer = document.getElementById('dealCustomerInput').value.trim();
+      const phone = document.getElementById('dealPhoneInput').value.trim();
+
+      const srcSelVal = document.getElementById('dealSourceSelect').value;
+      const source = srcSelVal === '__CUSTOM__'
+        ? document.getElementById('dealSourceCustomInput').value.trim()
+        : srcSelVal;
+
+      const product = document.getElementById('dealProductInput').value.trim();
+      const value = Number(document.getElementById('dealValueInput').value) || 0;
+      const status = document.getElementById('dealStatusSelect').value;
+      const probability = Math.min(100, Math.max(0, Number(document.getElementById('dealProbInput').value) || 0));
+      const note = document.getElementById('dealNoteInput').value.trim();
+
+      const customValues = {};
+      appState.customFields.forEach(cf => {
+        const el = document.getElementById(`cf_val_${cf.id}`);
+        if (el) customValues[cf.id] = el.value;
+      });
+
+      const payload = { staffId, date, customer, phone, source, product, value, status, probability, note, customValues };
+
+      if (id) {
+        const idx = appState.deals.findIndex(d => d.id === id);
+        if (idx !== -1) {
+          appState.deals[idx] = { ...appState.deals[idx], ...payload };
+          showToast('Đã cập nhật đơn hàng');
+        }
+      } else {
+        appState.deals.unshift({ id: 'dl_' + Date.now(), ...payload });
+        showToast('Đã thêm đơn hàng mới');
+      }
+
+      closeModal('dealModal');
+      saveState();
+      renderAll();
+    }
+
+    function changeDealSourceInline(dealId, newSource) {
+      const d = appState.deals.find(item => item.id === dealId);
+      if (!d) return;
+      d.source = newSource;
+      saveState();
+      renderAll();
+      showToast(newSource ? `Đã đổi nguồn: ${newSource}` : 'Đã xóa nguồn đơn hàng');
+    }
+
+    function changeDealStatusInline(dealId, newStatus) {
+      const d = appState.deals.find(item => item.id === dealId);
+      if (!d) return;
+      d.status = newStatus;
+      if (newStatus === 'closed') d.probability = 100;
+      else if (newStatus === 'expected' && d.probability < 50) d.probability = 70;
+      else if (newStatus === 'cancelled') d.probability = 0;
+      saveState();
+      renderAll();
+      showToast('Đã cập nhật trạng thái đơn');
+    }
+
+    function deleteDeal(dealId) {
+      if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
+      appState.deals = appState.deals.filter(d => d.id !== dealId);
+      saveState();
+      renderAll();
+      showToast('Đã xóa bản ghi', 'info');
+    }
+
+    function setStatusFilter(st) {
+      uiState.statusFilter = st;
+      renderAll();
+    }
+
+    // ==================== FILTERED DATA COMPUTATION ====================
+    function getFilteredData() {
+      const period = getActivePeriodInfo();
+      const selectedStaffId = document.getElementById('filterStaff').value;
+      const selectedSource = document.getElementById('filterSource').value;
+      const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      const periodDeals = appState.deals.filter(d => {
+        if (d.date < period.start || d.date > period.end) return false;
+        if (selectedStaffId !== 'ALL' && d.staffId !== selectedStaffId) return false;
+        return true;
+      });
+
+      const tableDeals = periodDeals.filter(d => {
+        if (selectedSource !== 'ALL' && d.source !== selectedSource) return false;
+        if (uiState.statusFilter !== 'ALL' && d.status !== uiState.statusFilter) return false;
+        if (keyword) {
+          const staffObj = appState.staff.find(s => s.id === d.staffId);
+          const customStr = Object.values(d.customValues || {}).join(' ').toLowerCase();
+          const haystack = `${d.customer} ${d.phone} ${d.source} ${d.product} ${d.note} ${staffObj ? staffObj.name : ''} ${customStr}`.toLowerCase();
+          if (!haystack.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      const relevantStaff = appState.staff.filter(s => {
+        if (selectedStaffId !== 'ALL' && s.id !== selectedStaffId) return false;
+        const hasDealsInPeriod = periodDeals.some(d => d.staffId === s.id);
+        return s.active || hasDealsInPeriod;
+      });
+
+      return { period, periodDeals, tableDeals, relevantStaff, selectedStaffId };
+    }
+
+    // ==================== RENDER DASHBOARD, KPIs & TABLES ====================
+    function renderAll() {
+      renderStaffSelectorsAndModal();
+      renderSourcesSelectorsAndModal();
+      renderCustomFieldsModal();
+
+      const { period, periodDeals, tableDeals, relevantStaff, selectedStaffId } = getFilteredData();
+
+      const onboardingEl = document.getElementById('emptyOnboardingBanner');
+      if (appState.staff.length === 0 && appState.deals.length === 0) {
+        onboardingEl.classList.remove('hidden');
+      } else {
+        onboardingEl.classList.add('hidden');
+      }
+
+      // Update Print Header
+      const staffFilterName = selectedStaffId === 'ALL'
+        ? 'Toàn bộ Team'
+        : (appState.staff.find(s => s.id === selectedStaffId)?.name || 'Nhân sự');
+      document.getElementById('printMainTitle').textContent = period.printTitle;
+      document.getElementById('printSubMeta').textContent = `Phạm vi: ${staffFilterName}`;
+      const now = new Date();
+      document.getElementById('printGeneratedAt').textContent = `Xuất lúc: ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${formatDMY(formatYMD(now))}`;
+
+      // Tính KPI tổng hợp
+      const closedDeals = periodDeals.filter(d => d.status === 'closed');
+      const expectedDeals = periodDeals.filter(d => d.status === 'expected');
+      const leadDeals = periodDeals.filter(d => d.status === 'lead');
+      const cancelledDeals = periodDeals.filter(d => d.status === 'cancelled');
+
+      const closedRev = closedDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+      const expectedRev = expectedDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+      const weightedExpectedRev = expectedDeals.reduce((sum, d) => sum + (Number(d.value || 0) * (Number(d.probability) || 0) / 100), 0);
+      const leadRev = leadDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
+      const totalPipelineRev = closedRev + expectedRev + leadRev;
+
+      const totalKpiTarget = relevantStaff.reduce((sum, s) => sum + (Number(s.monthlyKpi || 0) * period.kpiFactor), 0);
+      const kpiPct = totalKpiTarget > 0 ? (closedRev / totalKpiTarget) * 100 : 0;
+
+      const totalOpportunities = closedDeals.length + expectedDeals.length + leadDeals.length + cancelledDeals.length;
+      const winRate = totalOpportunities > 0 ? (closedDeals.length / totalOpportunities) * 100 : 0;
+      const aov = closedDeals.length > 0 ? closedRev / closedDeals.length : 0;
+      const maxDeal = closedDeals.length > 0 ? Math.max(...closedDeals.map(d => Number(d.value || 0))) : 0;
+
+      // Render 5 KPI Cards
+      document.getElementById('kpiClosedRev').textContent = formatVND(closedRev);
+      document.getElementById('kpiTargetRev').textContent = formatVND(totalKpiTarget);
+      document.getElementById('kpiPercentText').textContent = `${kpiPct.toFixed(1)}%`;
+      document.getElementById('kpiProgressBar').style.width = `${Math.min(100, kpiPct)}%`;
+
+      document.getElementById('kpiExpectedRev').textContent = formatVND(expectedRev);
+      document.getElementById('kpiExpectedCount').textContent = `${expectedDeals.length} đơn`;
+      document.getElementById('kpiWeightedRev').textContent = formatVND(weightedExpectedRev);
+
+      document.getElementById('kpiLeadRev').textContent = formatVND(leadRev);
+      document.getElementById('kpiLeadCount').textContent = `${leadDeals.length} lead`;
+      document.getElementById('kpiTotalPipeline').textContent = formatVND(totalPipelineRev);
+
+      document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById('kpiWinRatio').textContent = `${closedDeals.length} / ${totalOpportunities}`;
+      document.getElementById('kpiCancelledCount').textContent = `${cancelledDeals.length} đơn`;
+
+      document.getElementById('kpiAOV').textContent = formatVND(aov);
+      document.getElementById('kpiMaxDeal').textContent = formatVND(maxDeal);
+      document.getElementById('kpiClosedCount').textContent = `${closedDeals.length} đơn`;
+
+      // Update status filter pills
+      ['ALL', 'lead', 'expected', 'closed', 'cancelled'].forEach(st => {
+        const btn = document.getElementById(`stFilter-${st}`);
+        if (st === uiState.statusFilter) {
+          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-2xs');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-2xs');
+          btn.classList.add('text-slate-600');
+        }
+      });
+
+      const staffStats = renderStaffRankingTable(relevantStaff, periodDeals, period);
+      renderCharts(staffStats, { closedRev, expectedRev, leadRev }, periodDeals, period);
+      renderDealsTable(tableDeals);
+
+      lucide.createIcons();
+    }
+
+    function renderStaffRankingTable(relevantStaff, periodDeals, period) {
+      document.getElementById('rankingSubLabel').textContent = period.shortLabel;
+      const tbody = document.getElementById('staffRankingBody');
+
+      if (relevantStaff.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400">Chưa có dữ liệu nhân sự. Nhấn "Nhân sự & KPI" phía trên để thiết lập.</td></tr>`;
+        return [];
+      }
+
+      const stats = relevantStaff.map(st => {
+        const sDeals = periodDeals.filter(d => d.staffId === st.id);
+        const sLeads = sDeals.filter(d => d.status === 'lead');
+        const sExpected = sDeals.filter(d => d.status === 'expected');
+        const sClosed = sDeals.filter(d => d.status === 'closed');
+
+        const leadVal = sLeads.reduce((a, b) => a + Number(b.value || 0), 0);
+        const expectedVal = sExpected.reduce((a, b) => a + Number(b.value || 0), 0);
+        const closedVal = sClosed.reduce((a, b) => a + Number(b.value || 0), 0);
+        const targetKpi = Number(st.monthlyKpi || 0) * period.kpiFactor;
+        const kpiPct = targetKpi > 0 ? (closedVal / targetKpi) * 100 : 0;
+        const winRate = sDeals.length > 0 ? (sClosed.length / sDeals.length) * 100 : 0;
+        const aov = sClosed.length > 0 ? closedVal / sClosed.length : 0;
+
+        return {
+          ...st,
+          leadCount: sLeads.length,
+          leadVal,
+          expectedCount: sExpected.length,
+          expectedVal,
+          closedCount: sClosed.length,
+          closedVal,
+          targetKpi,
+          kpiPct,
+          winRate,
+          aov
+        };
+      });
+
+      stats.sort((a, b) => b.closedVal - a.closedVal || b.kpiPct - a.kpiPct);
+
+      tbody.innerHTML = stats.map((s, idx) => {
+        const rankBadge = idx === 0 && s.closedVal > 0
+          ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-extrabold text-[11px]">1</span>`
+          : idx === 1 && s.closedVal > 0
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-bold text-[11px]">2</span>`
+            : idx === 2 && s.closedVal > 0
+              ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-[11px]">3</span>`
+              : `<span class="text-slate-500 font-semibold">${idx + 1}</span>`;
+
+        let ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-full">Chưa phát sinh</span>`;
+        if (s.targetKpi > 0) {
+          if (s.kpiPct >= 120) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-700 rounded-full">Xuất sắc</span>`;
+          else if (s.kpiPct >= 100) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">Đạt KPI</span>`;
+          else if (s.kpiPct >= 75) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-700 rounded-full">Khá</span>`;
+          else if (s.closedVal > 0 || s.expectedVal > 0 || s.leadVal > 0) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full">Cần thúc đẩy</span>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-3 text-center">${rankBadge}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(s.name)} ${!s.active ? '<span class="text-[10px] text-rose-500 font-normal">(Đã nghỉ)</span>' : ''}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(s.role)}</div>
+            </td>
+            <td class="py-2.5 px-3 text-right tabular-nums">
+              <div class="font-semibold text-blue-600">${formatVND(s.leadVal)}</div>
+              <div class="text-[10px] text-slate-400">${s.leadCount} lead</div>
+            </td>
+            <td class="py-2.5 px-3 text-right tabular-nums">
+              <div class="font-semibold text-amber-600">${formatVND(s.expectedVal)}</div>
+              <div class="text-[10px] text-slate-400">${s.expectedCount} đơn</div>
+            </td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-800">${s.closedCount}</td>
+            <td class="py-2.5 px-3 text-right font-extrabold text-emerald-600 tabular-nums">${formatVND(s.closedVal)}</td>
+            <td class="py-2.5 px-3 text-right font-medium text-slate-600 tabular-nums">${formatVND(s.targetKpi)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="font-bold ${s.kpiPct >= 100 ? 'text-emerald-600' : 'text-slate-700'}">${s.kpiPct.toFixed(1)}%</span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-semibold text-indigo-600">${s.winRate.toFixed(0)}%</td>
+            <td class="py-2.5 px-3 text-right text-slate-700 tabular-nums">${formatVND(s.aov)}</td>
+            <td class="py-2.5 px-3 text-center">${ratingBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return stats;
+    }
+
+    function renderDealsTable(deals) {
+      document.getElementById('dealsCountLabel').textContent = `Hiển thị ${deals.length} bản ghi phù hợp với bộ lọc`;
+      const visibleCustomFields = appState.customFields.filter(cf => cf.visible);
+
+      // Header
+      const thead = document.getElementById('dealsTableHead');
+      thead.innerHTML = `
+        <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+          <th class="py-2.5 px-3">Ngày</th>
+          <th class="py-2.5 px-3">Nhân sự</th>
+          <th class="py-2.5 px-3">Khách hàng / SĐT</th>
+          <th class="py-2.5 px-3">Nguồn</th>
+          <th class="py-2.5 px-3">Sản phẩm / Hạng mục</th>
+          ${visibleCustomFields.map(cf => `<th class="py-2.5 px-3">${escapeHtml(cf.label)}</th>`).join('')}
+          <th class="py-2.5 px-3 text-right">Giá trị đơn</th>
+          <th class="py-2.5 px-3 text-center">Xác suất</th>
+          <th class="py-2.5 px-3 text-center">Trạng thái</th>
+          <th class="py-2.5 px-3">Ghi chú</th>
+          <th class="col-actions py-2.5 px-3 text-right">Thao tác</th>
+        </tr>
+      `;
+
+      const tbody = document.getElementById('dealsTableBody');
+      const totalCols = 10 + visibleCustomFields.length;
+
+      if (deals.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-8 text-center text-slate-400">Chưa có Lead hoặc Đơn hàng nào trong kỳ lọc này. Hãy nhập dữ liệu ở thanh thêm nhanh phía trên hoặc nhấn "+ Thêm Lead / Đơn".</td></tr>`;
+        return;
+      }
+
+      const statusLabels = {
+        lead: 'Đang có',
+        expected: 'Dự kiến chốt',
+        closed: 'Đã chốt',
+        cancelled: 'Hủy / Trượt'
+      };
+
+      const statusColors = {
+        lead: 'bg-blue-50 text-blue-700 border-blue-200',
+        expected: 'bg-amber-50 text-amber-700 border-amber-200',
+        closed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        cancelled: 'bg-slate-100 text-slate-600 border-slate-200'
+      };
+
+      tbody.innerHTML = deals.map(d => {
+        const staff = appState.staff.find(s => s.id === d.staffId);
+        const staffName = staff ? staff.name : 'Không xác định';
+
+        // Tạo options nguồn cho từng dòng (giữ lại nguồn cũ nếu không nằm trong danh sách mặc định)
+        const rowSourceOptions = [...appState.sources];
+        if (d.source && !rowSourceOptions.includes(d.source)) {
+          rowSourceOptions.unshift(d.source);
+        }
+        const sourceSelectStyle = d.source
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-slate-50 text-slate-400 border-slate-200';
+
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-3 text-slate-600 tabular-nums">${formatDMY(d.date)}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(staffName)}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(d.customer)}</div>
+              ${d.phone ? `<div class="text-[11px] text-slate-500">${escapeHtml(d.phone)}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-3">
+              <select onchange="changeDealSourceInline('${d.id}', this.value)" class="screen-source-select px-2 py-1 text-[11px] font-semibold rounded-md border ${sourceSelectStyle} cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="">-- Chọn nguồn --</option>
+                ${rowSourceOptions.map(src => `<option value="${escapeHtml(src)}" ${d.source === src ? 'selected' : ''}>${escapeHtml(src)}</option>`).join('')}
+              </select>
+              <span class="print-source-text hidden text-[10px]">${escapeHtml(d.source || '—')}</span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-700">${escapeHtml(d.product || '—')}</td>
+            ${visibleCustomFields.map(cf => {
+              const val = d.customValues && d.customValues[cf.id] ? d.customValues[cf.id] : '—';
+              return `<td class="py-2.5 px-3 text-slate-700">${escapeHtml(String(val))}</td>`;
+            }).join('')}
+            <td class="py-2.5 px-3 text-right font-bold tabular-nums ${d.status === 'closed' ? 'text-emerald-600' : d.status === 'expected' ? 'text-amber-600' : 'text-slate-800'}">
+              ${formatVND(d.value)}
+            </td>
+            <td class="py-2.5 px-3 text-center text-slate-600 font-medium">${d.probability ?? 0}%</td>
+            <td class="py-2.5 px-3 text-center">
+              <select onchange="changeDealStatusInline('${d.id}', this.value)" class="screen-status-select px-2 py-1 text-[11px] font-semibold rounded-md border ${statusColors[d.status]} cursor-pointer focus:outline-none">
+                <option value="lead" ${d.status === 'lead' ? 'selected' : ''}>🔵 Đang có</option>
+                <option value="expected" ${d.status === 'expected' ? 'selected' : ''}>🟠 Dự kiến chốt</option>
+                <option value="closed" ${d.status === 'closed' ? 'selected' : ''}>🟢 Đã chốt</option>
+                <option value="cancelled" ${d.status === 'cancelled' ? 'selected' : ''}>⚪ Hủy / Trượt</option>
+              </select>
+              <span class="print-status-text hidden text-[10px]">${statusLabels[d.status]}</span>
+            </td>
+            <td class="py-2.5 px-3 text-slate-500 max-w-[180px] truncate" title="${escapeHtml(d.note || '')}">${escapeHtml(d.note || '—')}</td>
+            <td class="col-actions py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="openDealModal('${d.id}')" class="p-1 text-indigo-600 hover:bg-indigo-50 rounded cursor-pointer" title="Sửa chi tiết">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteDeal('${d.id}')" class="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer" title="Xóa">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== CHARTS (Chart.js) ====================
+    function renderCharts(staffStats, totals, periodDeals, period) {
+      if (charts.staff) charts.staff.destroy();
+      if (charts.funnel) charts.funnel.destroy();
+      if (charts.trend) charts.trend.destroy();
+
+      // 1. Staff Performance Bar Chart
+      const staffLabels = staffStats.length > 0 ? staffStats.map(s => s.name) : ['Chưa có nhân sự'];
+      const closedSeries = staffStats.length > 0 ? staffStats.map(s => +(s.closedVal / 1e6).toFixed(3)) : [0];
+      const expectedSeries = staffStats.length > 0 ? staffStats.map(s => +(s.expectedVal / 1e6).toFixed(3)) : [0];
+      const kpiSeries = staffStats.length > 0 ? staffStats.map(s => +(s.targetKpi / 1e6).toFixed(3)) : [0];
+
+      charts.staff = new Chart(document.getElementById('staffPerformanceChart'), {
+        type: 'bar',
+        data: {
+          labels: staffLabels,
+          datasets: [
+            {
+              label: 'Doanh số đã chốt (Tr)',
+              data: closedSeries,
+              backgroundColor: '#10b981',
+              borderRadius: 5,
+              barPercentage: 0.7
+            },
+            {
+              label: 'Dự kiến chốt (Tr)',
+              data: expectedSeries,
+              backgroundColor: '#f59e0b',
+              borderRadius: 5,
+              barPercentage: 0.7
+            },
+            {
+              label: 'Chỉ tiêu KPI kỳ (Tr)',
+              data: kpiSeries,
+              backgroundColor: '#6366f1',
+              borderRadius: 5,
+              barPercentage: 0.7
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${formatVND(ctx.parsed.y * 1e6)}`
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      // 2. Funnel Doughnut Chart
+      const hasFunnelData = (totals.closedRev + totals.expectedRev + totals.leadRev) > 0;
+      charts.funnel = new Chart(document.getElementById('funnelDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Đã chốt', 'Dự kiến chốt', 'Lead đang có'],
+          datasets: [{
+            data: hasFunnelData
+              ? [+(totals.closedRev / 1e6).toFixed(3), +(totals.expectedRev / 1e6).toFixed(3), +(totals.leadRev / 1e6).toFixed(3)]
+              : [1, 1, 1],
+            backgroundColor: hasFunnelData ? ['#10b981', '#f59e0b', '#3b82f6'] : ['#e2e8f0', '#cbd5e1', '#94a3b8'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              enabled: hasFunnelData,
+              callbacks: {
+                label: (ctx) => ` ${ctx.label}: ${formatVND(ctx.parsed * 1e6)}`
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Trend Timeline Chart
+      document.getElementById('trendChartTitle').textContent = `Xu Hướng Doanh Thu & Lead Phát Sinh (${period.shortLabel.split('•')[0].trim()})`;
+      const dateBuckets = buildDateBuckets(period.start, period.end);
+      const closedByDay = dateBuckets.map(dStr => {
+        const sum = periodDeals.filter(d => d.date === dStr && d.status === 'closed').reduce((a, b) => a + Number(b.value || 0), 0);
+        return +(sum / 1e6).toFixed(3);
+      });
+      const expectedByDay = dateBuckets.map(dStr => {
+        const sum = periodDeals.filter(d => d.date === dStr && d.status === 'expected').reduce((a, b) => a + Number(b.value || 0), 0);
+        return +(sum / 1e6).toFixed(3);
+      });
+      const leadByDay = dateBuckets.map(dStr => {
+        const sum = periodDeals.filter(d => d.date === dStr && d.status === 'lead').reduce((a, b) => a + Number(b.value || 0), 0);
+        return +(sum / 1e6).toFixed(3);
+      });
+
+      charts.trend = new Chart(document.getElementById('trendTimelineChart'), {
+        type: dateBuckets.length <= 7 ? 'bar' : 'line',
+        data: {
+          labels: dateBuckets.map(formatDM),
+          datasets: [
+            {
+              label: 'Thực tế đã chốt (Tr)',
+              data: closedByDay,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.2)',
+              fill: true,
+              tension: 0.3,
+              borderRadius: 4
+            },
+            {
+              label: 'Dự kiến chốt (Tr)',
+              data: expectedByDay,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.15)',
+              fill: false,
+              tension: 0.3,
+              borderRadius: 4
+            },
+            {
+              label: 'Lead đang có (Tr)',
+              data: leadByDay,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.12)',
+              fill: false,
+              tension: 0.3,
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => ` ${ctx.dataset.label}: ${formatVND(ctx.parsed.y * 1e6)}`
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function buildDateBuckets(startStr, endStr) {
+      const list = [];
+      const cur = new Date(startStr);
+      const end = new Date(endStr);
+      let guard = 0;
+      while (cur <= end && guard < 90) {
+        list.push(formatYMD(cur));
+        cur.setDate(cur.getDate() + 1);
+        guard++;
+      }
+      return list;
+    }
+
+    // ==================== PRINT A4 WITH STATIC CHART SNAPSHOTS ====================
+    function prepareAndPrintA4() {
+      const pairs = [
+        { chart: charts.staff, wrapperId: 'staffChartWrapper', canvasId: 'staffPerformanceChart' },
+        { chart: charts.funnel, wrapperId: 'funnelChartWrapper', canvasId: 'funnelDoughnutChart' },
+        { chart: charts.trend, wrapperId: 'trendChartWrapper', canvasId: 'trendTimelineChart' }
+      ];
+
+      pairs.forEach(p => {
+        if (!p.chart) return;
+        const wrapper = document.getElementById(p.wrapperId);
+        const canvas = document.getElementById(p.canvasId);
+        const imgData = p.chart.toBase64Image('image/png', 1);
+
+        let img = wrapper.querySelector('.print-chart-img');
+        if (!img) {
+          img = document.createElement('img');
+          img.className = 'print-chart-img hidden';
+          wrapper.appendChild(img);
+        }
+        img.src = imgData;
+        canvas.classList.add('no-print');
+      });
+
+      setTimeout(() => {
+        window.print();
+      }, 150);
+    }
+
+    window.addEventListener('afterprint', () => {
+      document.querySelectorAll('.print-chart-img').forEach(img => img.remove());
+      ['staffPerformanceChart', 'funnelDoughnutChart', 'trendTimelineChart'].forEach(id => {
+        const c = document.getElementById(id);
+        if (c) c.classList.remove('no-print');
+      });
+    });
+
+    // ==================== EXPORT / IMPORT / RESET ====================
+    function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện xuất Excel chưa sẵn sàng', 'error');
+        return;
+      }
+      const { period, periodDeals, relevantStaff } = getFilteredData();
+
+      // Sheet 1: Năng suất nhân sự
+      const staffRows = relevantStaff.map(st => {
+        const sDeals = periodDeals.filter(d => d.staffId === st.id);
+        const leadVal = sDeals.filter(d => d.status === 'lead').reduce((a, b) => a + Number(b.value || 0), 0);
+        const expVal = sDeals.filter(d => d.status === 'expected').reduce((a, b) => a + Number(b.value || 0), 0);
+        const closedDeals = sDeals.filter(d => d.status === 'closed');
+        const closedVal = closedDeals.reduce((a, b) => a + Number(b.value || 0), 0);
+        const kpiTarget = +(Number(st.monthlyKpi || 0) * period.kpiFactor).toFixed(2);
+        const pct = kpiTarget > 0 ? +((closedVal / kpiTarget) * 100).toFixed(1) : 0;
+        return {
+          'Nhân sự': st.name,
+          'Chức vụ': st.role,
+          'Trạng thái': st.active ? 'Đang làm việc' : 'Nghỉ việc',
+          'Lead đang có (VNĐ)': leadVal,
+          'Dự kiến chốt (VNĐ)': expVal,
+          'Số đơn chốt': closedDeals.length,
+          'Doanh thu thực tế (VNĐ)': closedVal,
+          'Chỉ tiêu KPI kỳ (VNĐ)': kpiTarget,
+          '% Hoàn thành KPI': pct
+        };
+      });
+
+      // Sheet 2: Chi tiết đơn hàng
+      const statusMap = { lead: 'Đang có', expected: 'Dự kiến chốt', closed: 'Đã chốt', cancelled: 'Hủy / Trượt' };
+      const dealRows = periodDeals.map(d => {
+        const st = appState.staff.find(s => s.id === d.staffId);
+        const row = {
+          'Ngày': formatDMY(d.date),
+          'Nhân sự': st ? st.name : '',
+          'Khách hàng': d.customer,
+          'Số điện thoại': d.phone || '',
+          'Nguồn': d.source || '',
+          'Sản phẩm / Hạng mục': d.product || '',
+          'Giá trị đơn (VNĐ)': Number(d.value || 0),
+          'Xác suất (%)': d.probability ?? 0,
+          'Trạng thái': statusMap[d.status] || d.status,
+          'Ghi chú': d.note || ''
+        };
+        appState.customFields.forEach(cf => {
+          row[cf.label] = d.customValues && d.customValues[cf.id] !== undefined ? d.customValues[cf.id] : '';
+        });
+        return row;
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(staffRows.length ? staffRows : [{ 'Thông báo': 'Chưa có dữ liệu nhân sự' }]);
+      const ws2 = XLSX.utils.json_to_sheet(dealRows.length ? dealRows : [{ 'Thông báo': 'Chưa có dữ liệu đơn hàng' }]);
+      XLSX.utils.book_append_sheet(wb, ws1, 'Nang_Suat_KPI');
+      XLSX.utils.book_append_sheet(wb, ws2, 'Chi_Tiet_Don_Hang');
+
+      XLSX.writeFile(wb, `Bao_Cao_Doanh_So_${period.start}_${period.end}.xlsx`);
+      showToast('Đã xuất file Excel thành công');
+    }
+
+    function exportToJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SalesPulse_Backup_${formatYMD(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã tải file sao lưu JSON');
+    }
+
+    function importFromJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.staff) && Array.isArray(parsed.deals)) {
+            appState.staff = parsed.staff;
+            appState.deals = parsed.deals;
+            appState.customFields = Array.isArray(parsed.customFields) ? parsed.customFields : [];
+            appState.sources = Array.isArray(parsed.sources) && parsed.sources.length > 0 ? parsed.sources : [...DEFAULT_SOURCES];
+            appState.workDays = Number(parsed.workDays) || 26;
+            document.getElementById('workDaysInput').value = appState.workDays;
+            saveState();
+            renderAll();
+            showToast('Khôi phục dữ liệu thành công');
+          } else {
+            showToast('File JSON không đúng định dạng', 'error');
+          }
+        } catch (err) {
+          showToast('Lỗi đọc file JSON', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetAllData() {
+      if (!confirm('Xóa toàn bộ nhân sự, đơn hàng và trường tùy chỉnh về trạng thái trắng hoàn toàn?')) return;
+      appState = {
+        staff: [],
+        deals: [],
+        customFields: [],
+        sources: [...DEFAULT_SOURCES],
+        workDays: 26
+      };
+      document.getElementById('workDaysInput').value = 26;
+      saveState();
+      renderAll();
+      showToast('Đã xóa trắng toàn bộ dữ liệu', 'info');
+    }
+
+    // ==================== UI & MODAL HELPERS ====================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function toggleBackupMenu() {
+      document.getElementById('backupMenu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('backupDropdownWrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        document.getElementById('backupMenu').classList.add('hidden');
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // ==================== BOOTSTRAP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initDates();
+      setPeriodMode('month');
+    });
+  </script>
+</body>
+</html>
