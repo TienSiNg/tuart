@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -1101,10 +1101,30 @@
       } catch (e) {
         console.error('Lỗi đọc dữ liệu localStorage:', e);
       }
+      normalizeSources();
       document.getElementById('workDaysInput').value = appState.workDays;
     }
  
+    // "Khách cũ", "Khách Cũ", " khách  cũ" được coi là cùng một nguồn
+    function sourceKey(name) {
+      return String(name || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+ 
+    // Gộp các nguồn chỉ khác chữ hoa/thường hoặc khoảng trắng; ưu tiên cách viết trong danh sách Nguồn Lead
+    function normalizeSources() {
+      const canonical = new Map();
+      const resolve = (name) => {
+        const key = sourceKey(name);
+        if (!key) return '';
+        if (!canonical.has(key)) canonical.set(key, String(name).normalize('NFC').trim().replace(/\s+/g, ' '));
+        return canonical.get(key);
+      };
+      appState.sources = [...new Set(appState.sources.map(resolve).filter(Boolean))];
+      appState.deals.forEach(d => { d.source = resolve(d.source); });
+    }
+ 
     function saveState() {
+      normalizeSources();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
     }
  
@@ -1326,7 +1346,7 @@
       if (idxStr !== '') {
         const idx = parseInt(idxStr, 10);
         const oldName = appState.sources[idx];
-        if (appState.sources.some((s, i) => i !== idx && s.toLowerCase() === name.toLowerCase())) {
+        if (appState.sources.some((s, i) => i !== idx && sourceKey(s) === sourceKey(name))) {
           showToast(`Nguồn "${name}" đã tồn tại`, 'info');
           return;
         }
@@ -1343,7 +1363,7 @@
         }
         showToast(`Đã đổi tên nguồn thành "${name}"`);
       } else {
-        if (appState.sources.some(s => s.toLowerCase() === name.toLowerCase())) {
+        if (appState.sources.some(s => sourceKey(s) === sourceKey(name))) {
           showToast(`Nguồn "${name}" đã tồn tại`, 'info');
           return;
         }
@@ -1420,9 +1440,12 @@
       const filterSel = document.getElementById('filterSource');
       const tableFilterSel = document.getElementById('filterSourceTable');
       const prevFilter = filterSel.value;
-      const historicalSources = [...new Set([...appState.sources, ...appState.deals.map(d => d.source).filter(Boolean)])];
-      const filterOptions = `<option value="ALL">Tất cả nguồn</option><option value="">Chưa có nguồn</option>` +
-        historicalSources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      // Bộ lọc tự lấy từ nguồn đang có trong đơn hàng: có đơn thì hiện, hết đơn thì tự ẩn
+      const usedSources = new Set(appState.deals.map(d => d.source || ''));
+      const filterSources = [...new Set([...appState.sources, ...usedSources])].filter(x => x && usedSources.has(x));
+      const filterOptions = `<option value="ALL">Tất cả nguồn</option>` +
+        (usedSources.has('') ? `<option value="">${NO_SOURCE_LABEL}</option>` : '') +
+        filterSources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
       filterSel.innerHTML = filterOptions;
       tableFilterSel.innerHTML = filterOptions;
       filterSel.value = [...filterSel.options].some(o => o.value === prevFilter) ? prevFilter : 'ALL';
@@ -2182,7 +2205,6 @@
         if (!map.has(source)) map.set(source, { source, name: source || NO_SOURCE_LABEL, total: 0, closed: 0, cancelled: 0, closedVal: 0 });
         return map.get(source);
       };
-      appState.sources.forEach(ensure);
       if (selectedSource !== 'ALL') ensure(selectedSource);
       deals.forEach(d => {
         const row = ensure(d.source || '');
@@ -2222,7 +2244,8 @@
       sum.winRate = sum.total > 0 ? sum.closed / sum.total * 100 : 0;
       sum.aov = sum.closed > 0 ? sum.closedVal / sum.closed : 0;
  
-      document.getElementById('sourceStatsBody').innerHTML = stats.map(x => {
+      const emptyRow = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Chưa có đơn nào trong kỳ này. Nguồn sẽ tự hiện khi có đơn.</td></tr>`;
+      document.getElementById('sourceStatsBody').innerHTML = (stats.length ? '' : emptyRow) + stats.map(x => {
         const active = filtered && x.source === selectedSource;
         return `
           <tr class="${active ? 'bg-sky-50' : 'hover:bg-slate-50/80'}">
@@ -2758,7 +2781,7 @@
       const wb = XLSX.utils.book_new();
       const ws1 = XLSX.utils.json_to_sheet(staffRows.length ? staffRows : [{ 'Thông báo': 'Chưa có dữ liệu nhân sự' }]);
       const ws2 = XLSX.utils.json_to_sheet(dealRows.length ? dealRows : [{ 'Thông báo': 'Chưa có dữ liệu đơn hàng' }]);
-      const ws3 = XLSX.utils.json_to_sheet(sourceRows);
+      const ws3 = XLSX.utils.json_to_sheet(sourceRows.length ? sourceRows : [{ 'Thông báo': 'Chưa có đơn hàng trong kỳ' }]);
       [[ws1, staffRows], [ws2, dealRows], [ws3, sourceRows]].forEach(([ws, rows]) => {
         if (!rows.length) return;
         ws['!cols'] = Object.keys(rows[0]).map(key => ({
