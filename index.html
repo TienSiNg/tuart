@@ -320,6 +320,12 @@
             </select>
           </div>
 
+          <div class="flex items-center gap-1.5">
+            <label for="filterSource" class="text-xs font-medium text-slate-500">Nguồn khách:</label>
+            <select id="filterSource" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="ALL">Tất cả nguồn</option>
+            </select>
+          </div>
           <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200" title="Số ngày làm việc chuẩn trong tháng dùng để tự động quy đổi KPI Ngày & Tuần">
             <span class="text-xs text-slate-500">Công chuẩn/tháng:</span>
             <input type="number" id="workDaysInput" min="1" max="31" value="26" onchange="saveWorkDays()" class="w-12 px-1.5 py-0.5 text-xs font-bold text-center text-indigo-700 bg-white border border-slate-300 rounded" />
@@ -351,7 +357,7 @@
             <input type="number" id="qaValue" min="0" step="any" required placeholder="Giá trị đơn sau VAT *" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div class="lg:col-span-2 flex items-center gap-1.5">
-            <select id="qaStatus" class="w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500">
+            <select id="qaStatus" onchange="syncCancelReasonField('qa')" class="w-full px-2 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-500">
               <option value="lead">🔵 Đang có</option>
               <option value="expected">🟠 Dự kiến</option>
               <option value="closed" selected>🟢 Đã chốt</option>
@@ -362,8 +368,22 @@
               + Lưu
             </button>
           </div>
+          <div id="qaCancelReasonWrap" class="hidden sm:col-span-2 lg:col-span-12">
+            <label for="qaCancelReason" class="block text-[11px] font-bold text-rose-700 mb-1">Lý do hủy/trượt khách *</label>
+            <input type="text" id="qaCancelReason" list="cancelReasonSuggestions" placeholder="Chọn hoặc nhập lý do..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
+          </div>
         </form>
       </div>
+      <datalist id="cancelReasonSuggestions">
+        <option value="Giá cao / Vượt ngân sách"></option>
+        <option value="Khách chọn nhà cung cấp khác"></option>
+        <option value="Khách không phản hồi"></option>
+        <option value="Khách chưa có nhu cầu / Hoãn đặt hàng"></option>
+        <option value="Không phù hợp mẫu mã / Chất liệu"></option>
+        <option value="Không đáp ứng thời gian giao hàng"></option>
+        <option value="Số lượng không phù hợp"></option>
+        <option value="Chưa xác định"></option>
+      </datalist>
     </section>
 
     <!-- EMPTY STATE ONBOARDING GUIDE (Hiển thị khi chưa có dữ liệu) -->
@@ -393,6 +413,11 @@
       </div>
     </section>
 
+    <div id="sourceReportSummary" class="hidden mb-3 px-3.5 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
+      <div><span class="font-semibold">Nguồn đang lọc:</span> <strong id="activeSourceName"></strong><span id="sourceReportNote" class="ml-2 text-sky-700">KPI là chỉ tiêu chung; tỷ lệ thể hiện đóng góp của nguồn.</span></div>
+      <div class="font-semibold tabular-nums">Doanh số đã chốt: <strong id="sourceClosedRevenue" class="text-emerald-700"></strong></div>
+    </div>
+
     <!-- 5 KPI SUMMARY CARDS -->
     <section id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-5">
       <!-- Card 1: Doanh thu đã chốt -->
@@ -406,7 +431,7 @@
         <div id="kpiClosedRev" class="kpi-value text-xl font-extrabold text-emerald-600 tabular-nums">0 ₫</div>
         <div class="mt-2">
           <div class="flex items-center justify-between text-[11px] mb-1">
-            <span class="text-slate-500">KPI kỳ: <strong id="kpiTargetRev" class="text-slate-700">0 ₫</strong></span>
+            <span class="text-slate-500"><span id="kpiTargetLabel">KPI kỳ:</span> <strong id="kpiTargetRev" class="text-slate-700">0 ₫</strong></span>
             <span id="kpiPercentText" class="font-bold text-emerald-600">0.0%</span>
           </div>
           <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -566,7 +591,7 @@
               <th class="py-2.5 px-3 text-center">Đơn chốt</th>
               <th class="py-2.5 px-3 text-right">Doanh thu thực tế</th>
               <th class="py-2.5 px-3 text-right">Chỉ tiêu KPI kỳ</th>
-              <th class="py-2.5 px-3 text-center">% Hoàn thành KPI</th>
+              <th id="rankingKpiPctHeading" class="py-2.5 px-3 text-center">% Hoàn thành KPI</th>
               <th class="py-2.5 px-3 text-center">Win Rate</th>
               <th class="py-2.5 px-3 text-right">TB/Đơn (AOV)</th>
               <th class="py-2.5 px-3 text-center">Xếp loại</th>
@@ -594,7 +619,7 @@
 
         <!-- Bộ lọc trạng thái, Nguồn Lead & Tìm kiếm (Ẩn khi in) -->
         <div class="no-print flex flex-wrap items-center gap-2">
-          <select id="filterSource" onchange="renderAll()" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <select id="filterSourceTable" aria-label="Nguồn khách (toàn bộ báo cáo)" onchange="setSourceFilter(this.value)" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
             <option value="ALL">Tất cả nguồn</option>
           </select>
 
@@ -844,6 +869,11 @@
           </div>
         </div>
 
+        <div id="dealCancelReasonWrap" class="hidden bg-rose-50/60 border border-rose-200 rounded-xl p-3">
+          <label for="dealCancelReason" class="block text-[11px] font-bold text-rose-700 mb-1">Lý do hủy/trượt khách *</label>
+          <input type="text" id="dealCancelReason" list="cancelReasonSuggestions" placeholder="Chọn hoặc nhập lý do cụ thể..." class="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
+        </div>
+
         <!-- Khu vực render các trường tùy chỉnh (Custom Fields) -->
         <div id="dealCustomFieldsContainer" class="hidden pt-3 border-t border-slate-200">
           <h4 class="text-xs font-bold text-purple-700 mb-2.5 flex items-center gap-1.5">
@@ -939,7 +969,7 @@
 
     let appState = {
       staff: [],        // { id, name, role, monthlyKpi, active }
-      deals: [],        // { id, staffId, customer, phone, source, product, value, status, probability, date, note, customValues: {} }
+      deals: [],        // { id, staffId, customer, phone, source, product, value, status, probability, date, note, cancelReason, customValues: {} }
       customFields: [], // { id, label, type, options: [], visible: true }
       sources: [...DEFAULT_SOURCES],
       workDays: 26
@@ -1198,11 +1228,16 @@
       if (idxStr !== '') {
         const idx = parseInt(idxStr, 10);
         const oldName = appState.sources[idx];
+        const wasSelected = document.getElementById('filterSource').value === oldName;
         appState.sources[idx] = name;
         if (oldName && oldName !== name) {
           appState.deals.forEach(d => {
             if (d.source === oldName) d.source = name;
           });
+        }
+        if (wasSelected) {
+          renderSourcesSelectorsAndModal();
+          document.getElementById('filterSource').value = name;
         }
         showToast(`Đã đổi tên nguồn thành "${name}"`);
       } else {
@@ -1279,12 +1314,17 @@
         appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
       if ([...qaSel.options].some(o => o.value === prevQa)) qaSel.value = prevQa;
 
-      // 2. Table Filter Select
+      // 2. Dashboard and table source filters (including custom and historical sources)
       const filterSel = document.getElementById('filterSource');
+      const tableFilterSel = document.getElementById('filterSourceTable');
       const prevFilter = filterSel.value;
-      filterSel.innerHTML = `<option value="ALL">Tất cả nguồn</option>` +
-        appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-      if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
+      const historicalSources = [...new Set([...appState.sources, ...appState.deals.map(d => d.source).filter(Boolean)])];
+      const filterOptions = `<option value="ALL">Tất cả nguồn</option><option value="">Chưa có nguồn</option>` +
+        historicalSources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      filterSel.innerHTML = filterOptions;
+      tableFilterSel.innerHTML = filterOptions;
+      filterSel.value = [...filterSel.options].some(o => o.value === prevFilter) ? prevFilter : 'ALL';
+      tableFilterSel.value = filterSel.value;
 
       // 3. Deal Modal Select
       const dealSel = document.getElementById('dealSourceSelect');
@@ -1561,6 +1601,20 @@
     }
 
     // ==================== DEALS / LEAD PIPELINE MANAGEMENT ====================
+    function syncCancelReasonField(mode) {
+      const status = document.getElementById(mode === 'qa' ? 'qaStatus' : 'dealStatusSelect').value;
+      const input = document.getElementById(mode + 'CancelReason');
+      const isCancelled = status === 'cancelled';
+      document.getElementById(mode + 'CancelReasonWrap').classList.toggle('hidden', !isCancelled);
+      input.required = isCancelled;
+      input.disabled = !isCancelled;
+    }
+
+    function setSourceFilter(source) {
+      document.getElementById('filterSource').value = source;
+      renderAll();
+    }
+
     function handleQuickAdd(e) {
       e.preventDefault();
       if (appState.staff.length === 0) {
@@ -1574,6 +1628,12 @@
       const product = document.getElementById('qaProduct').value.trim();
       const value = Number(document.getElementById('qaValue').value) || 0;
       const status = document.getElementById('qaStatus').value;
+      const cancelReason = status === 'cancelled' ? document.getElementById('qaCancelReason').value.trim() : '';
+      if (status === 'cancelled' && !cancelReason) {
+        showToast('Vui lòng nhập lý do hủy/trượt khách.', 'error');
+        document.getElementById('qaCancelReason').focus();
+        return;
+      }
       const date = document.getElementById('qaDate').value;
 
       if (!staffId || !customer || !date) return;
@@ -1592,18 +1652,20 @@
         probability: defaultProb,
         date,
         note: '',
+        cancelReason,
         customValues: {}
       });
 
       document.getElementById('qaCustomer').value = '';
       document.getElementById('qaProduct').value = '';
       document.getElementById('qaValue').value = '';
+      document.getElementById('qaCancelReason').value = '';
       saveState();
       renderAll();
       showToast('Đã thêm bản ghi mới thành công');
     }
 
-    function openDealModal(dealId = null) {
+    function openDealModal(dealId = null, nextStatus = null) {
       if (appState.staff.length === 0) {
         showToast('Hãy thêm nhân sự trước khi tạo Lead / Đơn hàng!', 'error');
         openModal('staffModal');
@@ -1681,6 +1743,7 @@
           document.getElementById('dealStatusSelect').value = d.status;
           document.getElementById('dealProbInput').value = d.probability ?? 30;
           document.getElementById('dealNoteInput').value = d.note || '';
+          document.getElementById('dealCancelReason').value = d.cancelReason || '';
 
           appState.customFields.forEach(cf => {
             const el = document.getElementById(`cf_val_${cf.id}`);
@@ -1696,7 +1759,13 @@
         }
       }
 
+      if (nextStatus) {
+        document.getElementById('dealStatusSelect').value = nextStatus;
+        autoAdjustProbability();
+      }
+      syncCancelReasonField('deal');
       openModal('dealModal');
+      if (nextStatus === 'cancelled') document.getElementById('dealCancelReason').focus();
     }
 
     function autoAdjustProbability() {
@@ -1706,6 +1775,7 @@
       else if (st === 'expected') probEl.value = 70;
       else if (st === 'lead') probEl.value = 30;
       else probEl.value = 0;
+      syncCancelReasonField('deal');
     }
 
     function handleSaveDeal(e) {
@@ -1724,6 +1794,12 @@
       const product = document.getElementById('dealProductInput').value.trim();
       const value = Number(document.getElementById('dealValueInput').value) || 0;
       const status = document.getElementById('dealStatusSelect').value;
+      const cancelReason = status === 'cancelled' ? document.getElementById('dealCancelReason').value.trim() : '';
+      if (status === 'cancelled' && !cancelReason) {
+        showToast('Vui lòng nhập lý do hủy/trượt khách.', 'error');
+        document.getElementById('dealCancelReason').focus();
+        return;
+      }
       const probability = Math.min(100, Math.max(0, Number(document.getElementById('dealProbInput').value) || 0));
       const note = document.getElementById('dealNoteInput').value.trim();
 
@@ -1733,7 +1809,7 @@
         if (el) customValues[cf.id] = el.value;
       });
 
-      const payload = { staffId, date, customer, phone, source, product, value, status, probability, note, customValues };
+      const payload = { staffId, date, customer, phone, source, product, value, status, probability: status === 'cancelled' ? 0 : probability, note, cancelReason, customValues };
 
       if (id) {
         const idx = appState.deals.findIndex(d => d.id === id);
@@ -1760,10 +1836,17 @@
       showToast(newSource ? `Đã đổi nguồn: ${newSource}` : 'Đã xóa nguồn đơn hàng');
     }
 
-    function changeDealStatusInline(dealId, newStatus) {
+    function changeDealStatusInline(dealId, newStatus, selectEl) {
       const d = appState.deals.find(item => item.id === dealId);
       if (!d) return;
+      if (newStatus === 'cancelled' && d.status !== 'cancelled') {
+        // Wait for confirmation and the reason before changing stored status.
+        if (selectEl) selectEl.value = d.status;
+        openDealModal(dealId, 'cancelled');
+        return;
+      }
       d.status = newStatus;
+      if (newStatus !== 'cancelled') d.cancelReason = '';
       if (newStatus === 'closed') d.probability = 100;
       else if (newStatus === 'expected' && d.probability < 50) d.probability = 70;
       else if (newStatus === 'cancelled') d.probability = 0;
@@ -1792,19 +1875,20 @@
       const selectedSource = document.getElementById('filterSource').value;
       const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
 
-      const periodDeals = appState.deals.filter(d => {
+      const staffPeriodDeals = appState.deals.filter(d => {
         if (d.date < period.start || d.date > period.end) return false;
         if (selectedStaffId !== 'ALL' && d.staffId !== selectedStaffId) return false;
         return true;
       });
+      // Source scope applies to the dashboard, charts, tables and report exports.
+      const periodDeals = staffPeriodDeals.filter(d => selectedSource === 'ALL' || (d.source || '') === selectedSource);
 
       const tableDeals = periodDeals.filter(d => {
-        if (selectedSource !== 'ALL' && d.source !== selectedSource) return false;
         if (uiState.statusFilter !== 'ALL' && d.status !== uiState.statusFilter) return false;
         if (keyword) {
           const staffObj = appState.staff.find(s => s.id === d.staffId);
           const customStr = Object.values(d.customValues || {}).join(' ').toLowerCase();
-          const haystack = `${d.customer} ${d.phone} ${d.source} ${d.product} ${d.note} ${staffObj ? staffObj.name : ''} ${customStr}`.toLowerCase();
+          const haystack = `${d.customer} ${d.phone} ${d.source} ${d.product} ${d.note} ${d.status === 'cancelled' ? d.cancelReason || '' : ''} ${staffObj ? staffObj.name : ''} ${customStr}`.toLowerCase();
           if (!haystack.includes(keyword)) return false;
         }
         return true;
@@ -1812,11 +1896,11 @@
 
       const relevantStaff = appState.staff.filter(s => {
         if (selectedStaffId !== 'ALL' && s.id !== selectedStaffId) return false;
-        const hasDealsInPeriod = periodDeals.some(d => d.staffId === s.id);
+        const hasDealsInPeriod = staffPeriodDeals.some(d => d.staffId === s.id);
         return s.active || hasDealsInPeriod;
       });
 
-      return { period, periodDeals, tableDeals, relevantStaff, selectedStaffId };
+      return { period, periodDeals, tableDeals, relevantStaff, selectedStaffId, selectedSource };
     }
 
     // ==================== RENDER DASHBOARD, KPIs & TABLES ====================
@@ -1825,7 +1909,9 @@
       renderSourcesSelectorsAndModal();
       renderCustomFieldsModal();
 
-      const { period, periodDeals, tableDeals, relevantStaff, selectedStaffId } = getFilteredData();
+      const { period, periodDeals, tableDeals, relevantStaff, selectedStaffId, selectedSource } = getFilteredData();
+      const sourceFiltered = selectedSource !== 'ALL';
+      const sourceName = sourceFiltered ? (selectedSource || 'Chưa có nguồn') : 'Tất cả nguồn';
 
       const onboardingEl = document.getElementById('emptyOnboardingBanner');
       if (appState.staff.length === 0 && appState.deals.length === 0) {
@@ -1839,7 +1925,7 @@
         ? 'Toàn bộ Team'
         : (appState.staff.find(s => s.id === selectedStaffId)?.name || 'Nhân sự');
       document.getElementById('printMainTitle').textContent = period.printTitle;
-      document.getElementById('printSubMeta').textContent = `Phạm vi: ${staffFilterName}`;
+      document.getElementById('printSubMeta').textContent = `Phạm vi: ${staffFilterName} • Nguồn: ${sourceName}`;
       const now = new Date();
       document.getElementById('printGeneratedAt').textContent = `Xuất lúc: ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${formatDMY(formatYMD(now))}`;
 
@@ -1862,6 +1948,13 @@
       const winRate = totalOpportunities > 0 ? (closedDeals.length / totalOpportunities) * 100 : 0;
       const aov = closedDeals.length > 0 ? closedRev / closedDeals.length : 0;
       const maxDeal = closedDeals.length > 0 ? Math.max(...closedDeals.map(d => Number(d.value || 0))) : 0;
+
+      // Actual results are scoped to the source; the assigned KPI is a staff-wide target.
+      document.getElementById('sourceReportSummary').classList.toggle('hidden', !sourceFiltered);
+      document.getElementById('activeSourceName').textContent = sourceName;
+      document.getElementById('sourceClosedRevenue').textContent = formatVND(closedRev);
+      document.getElementById('kpiTargetLabel').textContent = sourceFiltered ? 'KPI chung:' : 'KPI kỳ:';
+      document.getElementById('rankingKpiPctHeading').textContent = sourceFiltered ? '% Đóng góp KPI' : '% Hoàn thành KPI';
 
       // Render 5 KPI Cards
       document.getElementById('kpiClosedRev').textContent = formatVND(closedRev);
@@ -1897,15 +1990,15 @@
         }
       });
 
-      const staffStats = renderStaffRankingTable(relevantStaff, periodDeals, period);
+      const staffStats = renderStaffRankingTable(relevantStaff, periodDeals, period, sourceFiltered);
       renderCharts(staffStats, { closedRev, expectedRev, leadRev }, periodDeals, period);
       renderDealsTable(tableDeals);
 
       lucide.createIcons();
     }
 
-    function renderStaffRankingTable(relevantStaff, periodDeals, period) {
-      document.getElementById('rankingSubLabel').textContent = period.shortLabel;
+    function renderStaffRankingTable(relevantStaff, periodDeals, period, sourceFiltered = false) {
+      document.getElementById('rankingSubLabel').textContent = period.shortLabel + (sourceFiltered ? ' • Xếp theo doanh số nguồn; KPI chung của nhân sự' : '');
       const tbody = document.getElementById('staffRankingBody');
 
       if (relevantStaff.length === 0) {
@@ -1961,6 +2054,8 @@
           else if (s.closedVal > 0 || s.expectedVal > 0 || s.leadVal > 0) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full">Cần thúc đẩy</span>`;
         }
 
+        if (sourceFiltered) ratingBadge = '<span class="text-[10px] text-slate-500">—</span>';
+
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-2.5 px-3 text-center">${rankBadge}</td>
@@ -1995,6 +2090,7 @@
     function renderDealsTable(deals) {
       document.getElementById('dealsCountLabel').textContent = `Hiển thị ${deals.length} bản ghi phù hợp với bộ lọc`;
       const visibleCustomFields = appState.customFields.filter(cf => cf.visible);
+      const showCancelReason = uiState.statusFilter === 'cancelled' || deals.some(d => d.status === 'cancelled');
 
       // Header
       const thead = document.getElementById('dealsTableHead');
@@ -2009,13 +2105,14 @@
           <th class="py-2.5 px-3 text-right">Giá trị đơn</th>
           <th class="py-2.5 px-3 text-center">Xác suất</th>
           <th class="py-2.5 px-3 text-center">Trạng thái</th>
+          ${showCancelReason ? '<th class="py-2.5 px-3 text-rose-700">Lý do hủy/trượt</th>' : ''}
           <th class="py-2.5 px-3">Ghi chú</th>
           <th class="col-actions py-2.5 px-3 text-right">Thao tác</th>
         </tr>
       `;
 
       const tbody = document.getElementById('dealsTableBody');
-      const totalCols = 10 + visibleCustomFields.length;
+      const totalCols = 10 + visibleCustomFields.length + (showCancelReason ? 1 : 0);
 
       if (deals.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-8 text-center text-slate-400">Chưa có Lead hoặc Đơn hàng nào trong kỳ lọc này. Hãy nhập dữ liệu ở thanh thêm nhanh phía trên hoặc nhấn "+ Thêm Lead / Đơn".</td></tr>`;
@@ -2074,7 +2171,7 @@
             </td>
             <td class="py-2.5 px-3 text-center text-slate-600 font-medium">${d.probability ?? 0}%</td>
             <td class="py-2.5 px-3 text-center">
-              <select onchange="changeDealStatusInline('${d.id}', this.value)" class="screen-status-select px-2 py-1 text-[11px] font-semibold rounded-md border ${statusColors[d.status]} cursor-pointer focus:outline-none">
+              <select onchange="changeDealStatusInline('${d.id}', this.value, this)" class="screen-status-select px-2 py-1 text-[11px] font-semibold rounded-md border ${statusColors[d.status]} cursor-pointer focus:outline-none">
                 <option value="lead" ${d.status === 'lead' ? 'selected' : ''}>🔵 Đang có</option>
                 <option value="expected" ${d.status === 'expected' ? 'selected' : ''}>🟠 Dự kiến chốt</option>
                 <option value="closed" ${d.status === 'closed' ? 'selected' : ''}>🟢 Đã chốt</option>
@@ -2082,6 +2179,9 @@
               </select>
               <span class="print-status-text hidden text-[10px]">${statusLabels[d.status]}</span>
             </td>
+            ${showCancelReason ? `<td class="py-2.5 px-3 text-slate-700 min-w-[140px] break-words">
+              ${d.status === 'cancelled' ? `<div class="text-rose-700">${escapeHtml(d.cancelReason || 'Chưa nhập lý do')}</div><button type="button" class="no-print mt-1 text-[11px] text-sky-600 hover:underline cursor-pointer" onclick="openDealModal('${d.id}')">${d.cancelReason ? 'Sửa lý do' : '+ Nhập lý do'}</button>` : '—'}
+            </td>` : ''}
             <td class="py-2.5 px-3 text-slate-500 max-w-[180px] truncate" title="${escapeHtml(d.note || '')}">${escapeHtml(d.note || '—')}</td>
             <td class="col-actions py-2.5 px-3 text-right whitespace-nowrap space-x-1">
               <button onclick="openDealModal('${d.id}')" class="p-1 text-indigo-600 hover:bg-indigo-50 rounded cursor-pointer" title="Sửa chi tiết">
@@ -2313,7 +2413,8 @@
         showToast('Thư viện xuất Excel chưa sẵn sàng', 'error');
         return;
       }
-      const { period, periodDeals, relevantStaff } = getFilteredData();
+      const { period, periodDeals, relevantStaff, selectedSource } = getFilteredData();
+      const sourceFiltered = selectedSource !== 'ALL';
 
       // Sheet 1: Năng suất nhân sự
       const staffRows = relevantStaff.map(st => {
@@ -2333,7 +2434,8 @@
           'Số đơn chốt': closedDeals.length,
           'Doanh thu thực tế (VNĐ)': closedVal,
           'Chỉ tiêu KPI kỳ (VNĐ)': kpiTarget,
-          '% Hoàn thành KPI': pct
+          [sourceFiltered ? '% Đóng góp KPI' : '% Hoàn thành KPI']: pct,
+          'Nguồn báo cáo': sourceFiltered ? (selectedSource || 'Chưa có nguồn') : 'Tất cả nguồn' 
         };
       });
 
@@ -2351,6 +2453,7 @@
           'Giá trị đơn (VNĐ)': Number(d.value || 0),
           'Xác suất (%)': d.probability ?? 0,
           'Trạng thái': statusMap[d.status] || d.status,
+          'Lý do hủy/trượt': d.status === 'cancelled' ? (d.cancelReason || '') : '',
           'Ghi chú': d.note || ''
         };
         appState.customFields.forEach(cf => {
@@ -2456,6 +2559,8 @@
     // ==================== BOOTSTRAP ====================
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      syncCancelReasonField('qa');
+      syncCancelReasonField('deal');
       initDates();
       setPeriodMode('month');
     });
