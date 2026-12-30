@@ -434,12 +434,9 @@
         <div class="text-xs text-slate-700">Nguồn khách: <strong id="activeSourceName" class="text-sm text-sky-800"></strong></div>
         <button type="button" onclick="setSourceFilter('ALL')" class="no-print px-2.5 py-1 text-[11px] font-semibold text-sky-700 bg-white hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer">Xem tất cả nguồn</button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 tabular-nums">
-        <div><div class="text-[11px] text-slate-500">Doanh số đã chốt</div><strong id="sourceClosedRevenue" class="text-sm text-emerald-700"></strong></div>
-        <div><div class="text-[11px] text-slate-500">Số đơn chốt / tổng cơ hội</div><strong id="sourceOrders" class="text-sm text-slate-800"></strong></div>
-        <div><div class="text-[11px] text-slate-500">Tỷ lệ chốt</div><strong id="sourceWinRate" class="text-sm text-indigo-700"></strong></div>
-        <div><div class="text-[11px] text-slate-500">Đơn hủy / trượt</div><strong id="sourceCancelled" class="text-sm text-rose-700"></strong></div>
-        <div><div class="text-[11px] text-slate-500">Tỷ trọng trong tổng doanh số</div><strong id="sourceShare" class="text-sm text-sky-800"></strong></div>
+      <div class="flex items-center gap-2 tabular-nums">
+        <span class="text-xs text-slate-600">Tỷ trọng trong tổng doanh số:</span>
+        <strong id="sourceShare" class="text-sm text-sky-800"></strong>
       </div>
       <p class="mt-2 text-[11px] text-slate-500">KPI mục tiêu giữ nguyên theo nhân sự, không chia theo nguồn. Phần trăm KPI bên dưới là mức đóng góp của nguồn này.</p>
     </div>
@@ -683,6 +680,9 @@
  
         <!-- Bộ lọc trạng thái, Nguồn Lead & Tìm kiếm (Ẩn khi in) -->
         <div class="no-print flex flex-wrap items-center gap-2">
+          <button type="button" onclick="reviewDuplicateDeals()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer" title="Kiểm tra bản ghi giống hệt trong toàn bộ dữ liệu">
+            <i data-lucide="copy-check" class="w-3.5 h-3.5"></i><span>Kiểm tra trùng</span>
+          </button>
           <select id="filterSourceTable" aria-label="Nguồn khách (toàn bộ báo cáo)" onchange="setSourceFilter(this.value)" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
             <option value="ALL">Tất cả nguồn</option>
           </select>
@@ -1101,13 +1101,104 @@
       } catch (e) {
         console.error('Lỗi đọc dữ liệu localStorage:', e);
       }
-      normalizeSources();
+      normalizeState();
       document.getElementById('workDaysInput').value = appState.workDays;
     }
  
     // "Khách cũ", "Khách Cũ", " khách  cũ" được coi là cùng một nguồn
+    function cleanText(value) {
+      return String(value ?? '').normalize('NFC').replace(/[\u200B\uFEFF]/g, '').trim().replace(/\s+/g, ' ');
+    }
+
     function sourceKey(name) {
-      return String(name || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+      return cleanText(name).toLowerCase();
+    }
+
+    function uniqueTextOptions(values) {
+      const seen = new Set();
+      return (Array.isArray(values) ? values : []).map(cleanText).filter(value => {
+        const key = sourceKey(value);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    // Date.now() alone can collide in rapid submissions.
+    let idSequence = 0;
+    function newId(prefix) {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return prefix + '_' + crypto.randomUUID();
+      return prefix + '_' + Date.now().toString(36) + '_' + (++idSequence).toString(36) + '_' + Math.random().toString(36).slice(2);
+    }
+
+    // Stable content comparison: object property order does not affect equality.
+    function stableValue(value) {
+      if (Array.isArray(value)) return value.map(stableValue);
+      if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableValue(value[key])]));
+      return value;
+    }
+
+    function exactDealKey(deal) {
+      const { id, ...payload } = deal;
+      return JSON.stringify(stableValue(payload));
+    }
+
+    // Same record ID + same contents can be safely deduplicated. Different records
+    // with a colliding deal ID get fresh IDs, not deleted.
+    function normalizeDuplicateDealIds() {
+      const seen = new Map();
+      const ids = new Set(appState.deals.map(d => d.id));
+      appState.deals = appState.deals.filter(deal => {
+        const key = exactDealKey(deal);
+        if (!seen.has(deal.id)) {
+          seen.set(deal.id, new Set([key]));
+          return true;
+        }
+        const keys = seen.get(deal.id);
+        if (keys.has(key)) return false;
+        keys.add(key);
+        let id;
+        do { id = newId('dl'); } while (ids.has(id));
+        ids.add(id);
+        deal.id = id;
+        return true;
+      });
+    }
+
+    function dealMatchKey(d) {
+      // Similar records may be genuine repeat orders, so request confirmation.
+      return JSON.stringify([d.staffId, d.date, sourceKey(d.customer), sourceKey(d.source), sourceKey(d.product), Number(d.value || 0)]);
+    }
+
+    function confirmSimilarDeal(payload, editingId = '') {
+      const matches = appState.deals.filter(d => d.id !== editingId && dealMatchKey(d) === dealMatchKey(payload)
+        && (!d.phone || !payload.phone || String(d.phone).replace(/\D/g, '') === String(payload.phone).replace(/\D/g, '')));
+      return !matches.length || confirm(`Đã có ${matches.length} Lead/đơn tương tự của "${payload.customer}" trong cùng ngày, cùng nhân sự, nguồn, sản phẩm và giá trị. Hãy kiểm tra để tránh tính doanh số hai lần. Bạn vẫn muốn lưu bản ghi này?`);
+    }
+
+    function reviewDuplicateDeals() {
+      const groups = new Map();
+      appState.deals.forEach(deal => {
+        const key = exactDealKey(deal);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(deal);
+      });
+      const duplicates = [...groups.values()].filter(group => group.length > 1);
+      if (!duplicates.length) {
+        showToast('Không phát hiện bản ghi giống hệt trong toàn bộ dữ liệu', 'info');
+        return;
+      }
+      const remove = new Set(duplicates.flatMap(group => group.slice(1).map(d => d.id)));
+      const preview = duplicates.slice(0, 8).map(group => `• ${group[0].customer} | ${formatDMY(group[0].date)} | ${formatVND(group[0].value)} | ${group.length} bản`).join('\n');
+      if (!confirm(`Phát hiện ${duplicates.length} nhóm bản ghi giống hệt mọi nội dung (khác mã hệ thống). Có thể là đơn riêng hợp lệ.
+
+${preview}${duplicates.length > 8 ? '\n…' : ''}
+
+Xóa ${remove.size} bản sao và giữ 1 bản mỗi nhóm trên toàn bộ dữ liệu? Nên sao lưu JSON trước khi đồng ý.`)) return;
+      appState.deals = appState.deals.filter(d => !remove.has(d.id));
+      saveState();
+      renderAll();
+      showToast(`Đã loại ${remove.size} bản ghi trùng; mỗi nhóm giữ 1 bản`);
     }
  
     // Gộp các nguồn chỉ khác chữ hoa/thường hoặc khoảng trắng; ưu tiên cách viết trong danh sách Nguồn Lead
@@ -1116,15 +1207,68 @@
       const resolve = (name) => {
         const key = sourceKey(name);
         if (!key) return '';
-        if (!canonical.has(key)) canonical.set(key, String(name).normalize('NFC').trim().replace(/\s+/g, ' '));
+        if (!canonical.has(key)) canonical.set(key, cleanText(name));
         return canonical.get(key);
       };
       appState.sources = [...new Set(appState.sources.map(resolve).filter(Boolean))];
       appState.deals.forEach(d => { d.source = resolve(d.source); });
     }
  
-    function saveState() {
+    const RESERVED_FIELD_LABELS = [
+      'Ngày', 'Nhân sự', 'Khách hàng', 'Số điện thoại', 'Khách hàng / SĐT', 'Nguồn',
+      'Sản phẩm / Hạng mục', 'Giá trị đơn', 'Giá trị đơn (VNĐ)', 'Xác suất', 'Xác suất (%)',
+      'Trạng thái', 'Lý do hủy/trượt', 'Ghi chú', 'Thao tác'
+    ];
+
+    function fieldLabelTaken(label, ignoreId = '') {
+      const key = sourceKey(label);
+      return RESERVED_FIELD_LABELS.some(name => sourceKey(name) === key)
+        || appState.customFields.some(field => field.id !== ignoreId && sourceKey(field.label) === key);
+    }
+
+    function normalizeCustomFields() {
+      const used = new Set(RESERVED_FIELD_LABELS.map(sourceKey));
+      appState.customFields.forEach(field => {
+        const base = cleanText(field.label) || 'Trường tùy chỉnh';
+        let label = base;
+        let suffix = 2;
+        while (used.has(sourceKey(label))) label = `${base} (${suffix++})`;
+        used.add(sourceKey(label));
+        field.label = label;
+        field.options = uniqueTextOptions(field.options);
+        if (field.type === 'select') {
+          const options = new Map(field.options.map(option => [sourceKey(option), option]));
+          appState.deals.forEach(deal => {
+            if (!deal.customValues || !(field.id in deal.customValues)) return;
+            const chosen = options.get(sourceKey(deal.customValues[field.id]));
+            if (chosen !== undefined) deal.customValues[field.id] = chosen;
+          });
+        }
+      });
+    }
+
+    function exactUniqueRecords(records) {
+      const seen = new Set();
+      return records.filter(record => {
+        const key = JSON.stringify(stableValue(record));
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function normalizeState() {
+      // Remove identical copies including the same system ID; never merge two
+      // people or custom fields based on their names alone.
+      appState.staff = exactUniqueRecords(appState.staff);
+      appState.customFields = exactUniqueRecords(appState.customFields);
       normalizeSources();
+      normalizeCustomFields();
+      normalizeDuplicateDealIds();
+    }
+
+    function saveState() {
+      normalizeState();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
     }
  
@@ -1340,8 +1484,12 @@
     function handleSaveSource(e) {
       e.preventDefault();
       const idxStr = document.getElementById('editSourceIndex').value;
-      const name = document.getElementById('sourceNameInput').value.trim();
+      const name = cleanText(document.getElementById('sourceNameInput').value);
       if (!name) return;
+      if (['ALL', '__CUSTOM__'].includes(name)) {
+        showToast('Tên nguồn này được hệ thống sử dụng. Vui lòng chọn tên khác.', 'error');
+        return;
+      }
  
       if (idxStr !== '') {
         const idx = parseInt(idxStr, 10);
@@ -1482,11 +1630,13 @@
     function handleSaveStaff(e) {
       e.preventDefault();
       const id = document.getElementById('editStaffId').value;
-      const name = document.getElementById('staffNameInput').value.trim();
+      const name = cleanText(document.getElementById('staffNameInput').value);
       const role = document.getElementById('staffRoleInput').value.trim() || 'Sales Executive';
       const monthlyKpi = Number(document.getElementById('staffKpiInput').value) || 0;
  
       if (!name) return;
+      if (appState.staff.some(s => s.id !== id && sourceKey(s.name) === sourceKey(name) && sourceKey(s.role) === sourceKey(role))
+        && !confirm(`Đã có nhân sự "${name}" cùng chức vụ. Bạn có chắc đây là một người khác?`)) return;
  
       if (id) {
         const idx = appState.staff.findIndex(s => s.id === id);
@@ -1496,7 +1646,7 @@
         }
       } else {
         appState.staff.push({
-          id: 'st_' + Date.now(),
+          id: newId('st'),
           name,
           role,
           monthlyKpi,
@@ -1614,15 +1764,15 @@
     }
  
     function quickCreatePresetField(label, type, optionsStr) {
-      if (appState.customFields.some(f => f.label.toLowerCase() === label.toLowerCase())) {
+      if (fieldLabelTaken(label)) {
         showToast(`Trường "${label}" đã tồn tại`, 'info');
         return;
       }
       appState.customFields.push({
-        id: 'cf_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+        id: newId('cf'),
         label,
         type,
-        options: optionsStr ? optionsStr.split(',').map(s => s.trim()).filter(Boolean) : [],
+        options: optionsStr ? uniqueTextOptions(optionsStr.split(',')) : [],
         visible: true
       });
       saveState();
@@ -1633,14 +1783,18 @@
     function handleSaveCustomField(e) {
       e.preventDefault();
       const id = document.getElementById('editFieldId').value;
-      const label = document.getElementById('cfLabelInput').value.trim();
+      const label = cleanText(document.getElementById('cfLabelInput').value);
       const type = document.getElementById('cfTypeInput').value;
       const rawOpts = document.getElementById('cfOptionsInput').value;
       const options = type === 'select'
-        ? rawOpts.split(',').map(s => s.trim()).filter(Boolean)
+        ? uniqueTextOptions(rawOpts.split(','))
         : [];
  
       if (!label) return;
+      if (fieldLabelTaken(label, id)) {
+        showToast(`Tên trường "${label}" đã được sử dụng. Vui lòng chọn tên khác.`, 'error');
+        return;
+      }
  
       if (id) {
         const idx = appState.customFields.findIndex(f => f.id === id);
@@ -1650,7 +1804,7 @@
         }
       } else {
         appState.customFields.push({
-          id: 'cf_' + Date.now(),
+          id: newId('cf'),
           label,
           type,
           options,
@@ -1836,8 +1990,7 @@
  
       const defaultProb = status === 'closed' ? 100 : status === 'expected' ? 70 : status === 'lead' ? 30 : 0;
  
-      appState.deals.unshift({
-        id: 'dl_' + Date.now(),
+      const payload = {
         staffId,
         customer,
         phone: '',
@@ -1850,7 +2003,9 @@
         note: '',
         cancelReason,
         customValues: {}
-      });
+      };
+      if (!confirmSimilarDeal(payload)) return;
+      appState.deals.unshift({ id: newId('dl'), ...payload });
  
       document.getElementById('qaCustomer').value = '';
       document.getElementById('qaProduct').value = '';
@@ -1980,7 +2135,7 @@
  
       const srcSelVal = document.getElementById('dealSourceSelect').value;
       const source = srcSelVal === '__CUSTOM__'
-        ? document.getElementById('dealSourceCustomInput').value.trim()
+        ? cleanText(document.getElementById('dealSourceCustomInput').value)
         : srcSelVal;
  
       const product = document.getElementById('dealProductInput').value.trim();
@@ -2003,6 +2158,14 @@
  
       const payload = { staffId, date, customer, phone, source, product, value, status, probability: status === 'cancelled' ? 0 : probability, note, cancelReason, customValues };
  
+      if (!staffId || !customer || !date) return;
+      if (['ALL', '__CUSTOM__'].includes(source)) {
+        showToast('Vui lòng chọn tên nguồn khác, tên hiện tại dành riêng cho hệ thống.', 'error');
+        return;
+      }
+      const original = id ? appState.deals.find(d => d.id === id) : null;
+      if ((!original || dealMatchKey(original) !== dealMatchKey(payload)) && !confirmSimilarDeal(payload, id)) return;
+
       if (id) {
         const idx = appState.deals.findIndex(d => d.id === id);
         if (idx !== -1) {
@@ -2010,7 +2173,7 @@
           showToast('Đã cập nhật đơn hàng');
         }
       } else {
-        appState.deals.unshift({ id: 'dl_' + Date.now(), ...payload });
+        appState.deals.unshift({ id: newId('dl'), ...payload });
         showToast('Đã thêm đơn hàng mới');
       }
  
@@ -2146,10 +2309,6 @@
       document.getElementById('activeSourceName').textContent = sourceName;
       const sourceStats = computeSourceStats(staffPeriodDeals, selectedSource);
       const allClosedRev = sourceStats.reduce((sum, x) => sum + x.closedVal, 0);
-      document.getElementById('sourceClosedRevenue').textContent = formatVND(closedRev);
-      document.getElementById('sourceOrders').textContent = `${closedDeals.length} / ${totalOpportunities}`;
-      document.getElementById('sourceWinRate').textContent = `${winRate.toFixed(1)}%`;
-      document.getElementById('sourceCancelled').textContent = `${cancelledDeals.length} đơn`;
       document.getElementById('sourceShare').textContent = `${(allClosedRev > 0 ? closedRev / allClosedRev * 100 : 0).toFixed(1)}%`;
       document.querySelectorAll('.source-suffix').forEach(el => { el.textContent = sourceFiltered ? `• ${sourceName}` : ''; });
       document.getElementById('kpiTargetLabel').textContent = sourceFiltered ? 'KPI chung:' : 'KPI kỳ:';
