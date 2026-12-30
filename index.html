@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
@@ -16,28 +16,45 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+ 
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
-
+ 
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
+ 
     .tabular-nums { font-variant-numeric: tabular-nums; }
-
+ 
+    /* Nút chọn nhanh lý do hủy/trượt */
+    .reason-chip {
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #475569;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .reason-chip:hover { border-color: #fb7185; color: #be123c; }
+    .reason-chip[aria-pressed="true"] { background: #be123c; border-color: #be123c; color: #ffffff; }
+    .reason-chip:focus-visible,
+    .source-link:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+ 
     /* Print Styles - Tối ưu A4 gọn gàng, sạch sẽ, không tràn lề */
     @page {
       size: A4 portrait;
       margin: 10mm 10mm 10mm 10mm;
     }
-
+ 
     @media print {
       body {
         background-color: #ffffff !important;
@@ -46,22 +63,22 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-
+ 
       .no-print {
         display: none !important;
       }
-
+ 
       .print-only {
         display: block !important;
       }
-
+ 
       #mainContainer {
         max-width: 100% !important;
         width: 100% !important;
         padding: 0 !important;
         margin: 0 !important;
       }
-
+ 
       /* KPI Cards Grid cho A4 */
       #kpiGrid {
         display: grid !important;
@@ -69,7 +86,7 @@
         gap: 6px !important;
         margin-bottom: 10px !important;
       }
-
+ 
       .kpi-card {
         padding: 7px 8px !important;
         border: 1px solid #cbd5e1 !important;
@@ -77,12 +94,12 @@
         box-shadow: none !important;
         break-inside: avoid;
       }
-
+ 
       .kpi-card .kpi-value {
         font-size: 13px !important;
         line-height: 1.2 !important;
       }
-
+ 
       /* Charts Grid cho A4: xếp 1 cột vừa khít 100% trang A4, không bao giờ cắt lề phải */
       #chartsTopRow {
         display: grid !important;
@@ -90,7 +107,7 @@
         gap: 8px !important;
         margin-bottom: 8px !important;
       }
-
+ 
       .chart-card {
         width: 100% !important;
         max-width: 100% !important;
@@ -102,7 +119,7 @@
         break-inside: avoid;
         overflow: hidden !important;
       }
-
+ 
       .print-chart-img {
         display: block !important;
         width: 100% !important;
@@ -111,7 +128,9 @@
         object-fit: contain !important;
         margin: 0 auto !important;
       }
-
+ 
+      #sourceGrid { display: block !important; }
+ 
       /* Bảng dữ liệu A4 */
       .table-card {
         border: 1px solid #cbd5e1 !important;
@@ -120,43 +139,48 @@
         margin-bottom: 10px !important;
         overflow: visible !important;
       }
-
+ 
       .table-wrapper {
         overflow: visible !important;
       }
-
+ 
       table {
         width: 100% !important;
         border-collapse: collapse !important;
         font-size: 9px !important;
       }
-
+ 
       thead {
         display: table-header-group;
       }
-
+ 
       tr {
         break-inside: avoid;
       }
-
+ 
       th, td {
         padding: 4px 5px !important;
         border-bottom: 1px solid #e2e8f0 !important;
         white-space: normal !important;
         word-break: break-word !important;
+        min-width: 0 !important;
       }
-
+ 
+      /* Ngày và số tiền không bị ngắt giữa chừng */
+      #dealsTableBody td.tabular-nums,
+      #sourceStatsBody td.tabular-nums { white-space: nowrap !important; word-break: normal !important; }
+ 
       /* Ẩn cột thao tác và các badge select khi in */
       .col-actions {
         display: none !important;
       }
-
+ 
       .print-status-text,
       .print-source-text {
         display: inline-block !important;
         font-weight: 600 !important;
       }
-
+ 
       .screen-status-select,
       .screen-source-select {
         display: none !important;
@@ -165,7 +189,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-
+ 
   <!-- TOP NAVBAR (Ẩn khi in) -->
   <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -182,7 +206,7 @@
           <p class="text-xs text-slate-500 hidden sm:block">Quản lý Doanh số, Lead Pipeline & Năng suất Team</p>
         </div>
       </div>
-
+ 
       <!-- Primary Action Toolbar -->
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="openModal('staffModal')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-2xs cursor-pointer">
@@ -190,24 +214,24 @@
           <span>Nhân sự & KPI</span>
           <span id="navStaffCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] bg-slate-100 text-slate-700 rounded-full">0</span>
         </button>
-
+ 
         <button onclick="openModal('sourcesModal')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-2xs cursor-pointer">
           <i data-lucide="share-2" class="w-4 h-4 text-sky-600"></i>
           <span>Nguồn Lead</span>
           <span id="navSourceCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] bg-sky-50 text-sky-700 rounded-full">5</span>
         </button>
-
+ 
         <button onclick="openModal('customFieldsModal')" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition shadow-2xs cursor-pointer">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-purple-600"></i>
           <span>Trường tùy chỉnh</span>
           <span id="navFieldCount" class="ml-0.5 px-1.5 py-0.2 text-[10px] bg-purple-50 text-purple-700 rounded-full">0</span>
         </button>
-
+ 
         <button onclick="openDealModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-xs cursor-pointer">
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
           <span>Thêm Lead / Đơn</span>
         </button>
-
+ 
         <!-- Dropdown Sao lưu / Xuất Excel -->
         <div class="relative" id="backupDropdownWrapper">
           <button onclick="toggleBackupMenu()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition cursor-pointer">
@@ -231,12 +255,12 @@
             </label>
           </div>
         </div>
-
+ 
         <button onclick="resetAllData()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer" title="Xóa toàn bộ dữ liệu về trạng thái trắng">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
           <span>Reset trắng</span>
         </button>
-
+ 
         <button onclick="prepareAndPrintA4()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shadow-xs cursor-pointer">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>In Báo Cáo A4</span>
@@ -244,10 +268,10 @@
       </div>
     </div>
   </header>
-
+ 
   <!-- MAIN CONTAINER -->
   <main id="mainContainer" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
-
+ 
     <!-- PRINT HEADER (Chỉ hiển thị khi in A4) -->
     <div id="printReportHeader" class="print-only hidden mb-3 pb-2 border-b-2 border-slate-800">
       <div class="flex items-baseline justify-between gap-4">
@@ -264,7 +288,7 @@
         </div>
       </div>
     </div>
-
+ 
     <!-- FILTER & TIME CONTROL BAR (Ẩn khi in) -->
     <section class="no-print bg-white rounded-xl border border-slate-200 p-3.5 mb-5 shadow-2xs">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -276,7 +300,7 @@
             <button id="modeBtn-month" onclick="setPeriodMode('month')" class="period-mode-btn px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">Theo Tháng</button>
             <button id="modeBtn-custom" onclick="setPeriodMode('custom')" class="period-mode-btn px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer">Tùy chọn</button>
           </div>
-
+ 
           <!-- Điều hướng tiến/lùi kỳ -->
           <div id="periodNavigator" class="flex items-center gap-1">
             <button onclick="shiftPeriod(-1)" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer" title="Kỳ trước">
@@ -289,28 +313,28 @@
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
-
+ 
           <!-- Bộ chọn giá trị thời gian tương ứng -->
           <div id="picker-day" class="hidden items-center gap-1.5">
             <input type="date" id="inputDay" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-
+ 
           <div id="picker-week" class="hidden items-center gap-1.5">
             <input type="week" id="inputWeek" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <span id="weekRangeLabel" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100"></span>
           </div>
-
+ 
           <div id="picker-month" class="flex items-center gap-1.5">
             <input type="month" id="inputMonth" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-
+ 
           <div id="picker-custom" class="hidden items-center gap-1.5">
             <input type="date" id="inputCustomStart" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg" />
             <span class="text-xs text-slate-400">→</span>
             <input type="date" id="inputCustomEnd" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded-lg" />
           </div>
         </div>
-
+ 
         <!-- Lọc nhân sự & Ngày công chuẩn quy đổi KPI -->
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="flex items-center gap-1.5">
@@ -319,7 +343,7 @@
               <option value="ALL">Toàn bộ Team</option>
             </select>
           </div>
-
+ 
           <div class="flex items-center gap-1.5">
             <label for="filterSource" class="text-xs font-medium text-slate-500">Nguồn khách:</label>
             <select id="filterSource" onchange="renderAll()" class="px-2.5 py-1.5 text-xs font-semibold text-sky-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
@@ -333,7 +357,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- Form Nhập Nhanh 1 Dòng (Có chọn Nguồn Lead) -->
       <div class="mt-3 pt-3 border-t border-slate-100">
         <form id="quickAddForm" onsubmit="handleQuickAdd(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
@@ -368,24 +392,15 @@
               + Lưu
             </button>
           </div>
-          <div id="qaCancelReasonWrap" class="hidden sm:col-span-2 lg:col-span-12">
-            <label for="qaCancelReason" class="block text-[11px] font-bold text-rose-700 mb-1">Lý do hủy/trượt khách *</label>
-            <input type="text" id="qaCancelReason" list="cancelReasonSuggestions" placeholder="Chọn hoặc nhập lý do..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
+          <div id="qaCancelReasonWrap" class="hidden sm:col-span-2 lg:col-span-12 bg-rose-50/60 border border-rose-200 rounded-lg p-3">
+            <label for="qaCancelReason" class="block text-[11px] font-bold text-rose-700 mb-1.5">Lý do hủy/trượt khách * <span class="font-normal text-slate-500">(chọn gợi ý hoặc tự nhập)</span></label>
+            <div id="qaReasonChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+            <input type="text" id="qaCancelReason" oninput="syncReasonChips('qa')" placeholder="Hoặc tự nhập lý do khác..." class="w-full px-2.5 py-1.5 text-xs bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
           </div>
         </form>
       </div>
-      <datalist id="cancelReasonSuggestions">
-        <option value="Giá cao / Vượt ngân sách"></option>
-        <option value="Khách chọn nhà cung cấp khác"></option>
-        <option value="Khách không phản hồi"></option>
-        <option value="Khách chưa có nhu cầu / Hoãn đặt hàng"></option>
-        <option value="Không phù hợp mẫu mã / Chất liệu"></option>
-        <option value="Không đáp ứng thời gian giao hàng"></option>
-        <option value="Số lượng không phù hợp"></option>
-        <option value="Chưa xác định"></option>
-      </datalist>
     </section>
-
+ 
     <!-- EMPTY STATE ONBOARDING GUIDE (Hiển thị khi chưa có dữ liệu) -->
     <section id="emptyOnboardingBanner" class="no-print hidden mb-5 bg-gradient-to-r from-indigo-50 via-blue-50 to-purple-50 border border-indigo-200/80 rounded-2xl p-5">
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -412,12 +427,23 @@
         </div>
       </div>
     </section>
-
-    <div id="sourceReportSummary" class="hidden mb-3 px-3.5 py-2.5 bg-sky-50 border border-sky-200 rounded-xl text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
-      <div><span class="font-semibold">Nguồn đang lọc:</span> <strong id="activeSourceName"></strong><span id="sourceReportNote" class="ml-2 text-sky-700">KPI là chỉ tiêu chung; tỷ lệ thể hiện đóng góp của nguồn.</span></div>
-      <div class="font-semibold tabular-nums">Doanh số đã chốt: <strong id="sourceClosedRevenue" class="text-emerald-700"></strong></div>
+ 
+    <!-- KẾT QUẢ CỦA NGUỒN ĐANG CHỌN -->
+    <div id="sourceReportSummary" class="hidden mb-3 px-4 py-3 bg-sky-50 border border-sky-200 rounded-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="text-xs text-slate-700">Nguồn khách: <strong id="activeSourceName" class="text-sm text-sky-800"></strong></div>
+        <button type="button" onclick="setSourceFilter('ALL')" class="no-print px-2.5 py-1 text-[11px] font-semibold text-sky-700 bg-white hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer">Xem tất cả nguồn</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 tabular-nums">
+        <div><div class="text-[11px] text-slate-500">Doanh số đã chốt</div><strong id="sourceClosedRevenue" class="text-sm text-emerald-700"></strong></div>
+        <div><div class="text-[11px] text-slate-500">Số đơn chốt / tổng cơ hội</div><strong id="sourceOrders" class="text-sm text-slate-800"></strong></div>
+        <div><div class="text-[11px] text-slate-500">Tỷ lệ chốt</div><strong id="sourceWinRate" class="text-sm text-indigo-700"></strong></div>
+        <div><div class="text-[11px] text-slate-500">Đơn hủy / trượt</div><strong id="sourceCancelled" class="text-sm text-rose-700"></strong></div>
+        <div><div class="text-[11px] text-slate-500">Tỷ trọng trong tổng doanh số</div><strong id="sourceShare" class="text-sm text-sky-800"></strong></div>
+      </div>
+      <p class="mt-2 text-[11px] text-slate-500">KPI mục tiêu giữ nguyên theo nhân sự, không chia theo nguồn. Phần trăm KPI bên dưới là mức đóng góp của nguồn này.</p>
     </div>
-
+ 
     <!-- 5 KPI SUMMARY CARDS -->
     <section id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-5">
       <!-- Card 1: Doanh thu đã chốt -->
@@ -439,7 +465,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- Card 2: Dự kiến chốt -->
       <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
@@ -460,7 +486,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- Card 3: Lead đang có -->
       <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
@@ -481,7 +507,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- Card 4: Tỷ lệ chốt đơn (Win Rate) -->
       <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
@@ -502,7 +528,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- Card 5: Giá trị trung bình đơn (AOV) -->
       <div class="kpi-card bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between mb-1.5">
@@ -524,14 +550,14 @@
         </div>
       </div>
     </section>
-
+ 
     <!-- CHARTS SECTION -->
     <section id="chartsTopRow" class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
       <!-- Bar Chart: Năng suất & Mục tiêu KPI theo nhân sự -->
       <div class="chart-card lg:col-span-8 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h3 class="text-sm font-bold text-slate-900">Năng Suất & Mục Tiêu KPI Theo Nhân Sự</h3>
+            <h3 class="text-sm font-bold text-slate-900">Năng Suất & Mục Tiêu KPI Theo Nhân Sự <span class="source-suffix text-sky-700"></span></h3>
             <p class="text-xs text-slate-500">So sánh Doanh số Thực tế, Dự kiến chốt và Chỉ tiêu KPI quy đổi</p>
           </div>
           <span class="text-[11px] font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md">Đơn vị: Triệu VNĐ</span>
@@ -540,11 +566,11 @@
           <canvas id="staffPerformanceChart"></canvas>
         </div>
       </div>
-
+ 
       <!-- Doughnut Chart: Cơ cấu giá trị phễu bán hàng -->
       <div class="chart-card lg:col-span-4 bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
         <div class="mb-3">
-          <h3 class="text-sm font-bold text-slate-900">Cơ Cấu Giá Trị Phễu Bán Hàng</h3>
+          <h3 class="text-sm font-bold text-slate-900">Cơ Cấu Giá Trị Phễu Bán Hàng <span class="source-suffix text-sky-700"></span></h3>
           <p class="text-xs text-slate-500">Tỷ trọng giá trị theo các giai đoạn Pipeline</p>
         </div>
         <div class="relative h-64 w-full flex items-center justify-center" id="funnelChartWrapper">
@@ -552,7 +578,7 @@
         </div>
       </div>
     </section>
-
+ 
     <!-- Line/Bar Chart: Xu hướng doanh thu & Lead phát sinh -->
     <section class="chart-card bg-white rounded-xl border border-slate-200 p-4 mb-5 shadow-2xs">
       <div class="flex items-center justify-between mb-3">
@@ -565,7 +591,45 @@
         <canvas id="trendTimelineChart"></canvas>
       </div>
     </section>
-
+ 
+    <!-- DOANH SỐ THEO NGUỒN KHÁCH -->
+    <section class="table-card bg-white rounded-xl border border-slate-200 shadow-2xs mb-5 overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-200 flex items-center gap-2.5 bg-slate-50/60">
+        <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Doanh Số Theo Nguồn Khách</h3>
+          <p id="sourceSectionLabel" class="text-xs text-slate-500"></p>
+        </div>
+      </div>
+      <div id="sourceGrid" class="grid grid-cols-1 lg:grid-cols-12">
+        <div class="no-print lg:col-span-4 min-w-0 p-4 border-b lg:border-b-0 lg:border-r border-slate-200">
+          <p class="text-xs text-slate-500 mb-2">Doanh số đã chốt (Triệu VNĐ)</p>
+          <div class="relative h-64 w-full" id="sourceChartWrapper">
+            <canvas id="sourceRevenueChart" role="img" aria-label="Biểu đồ doanh số đã chốt theo nguồn khách, số liệu có trong bảng bên cạnh"></canvas>
+          </div>
+        </div>
+        <div class="table-wrapper lg:col-span-8 min-w-0 overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="py-2.5 px-3">Nguồn khách</th>
+                <th class="py-2.5 px-3 text-right">Doanh số đã chốt</th>
+                <th class="py-2.5 px-3 text-right">Tỷ trọng</th>
+                <th class="py-2.5 px-3 text-center">Đơn chốt</th>
+                <th class="py-2.5 px-3 text-center">Tổng cơ hội</th>
+                <th class="py-2.5 px-3 text-center">Hủy/Trượt</th>
+                <th class="py-2.5 px-3 text-center">Tỷ lệ chốt</th>
+                <th class="py-2.5 px-3 text-right">TB/Đơn</th>
+              </tr>
+            </thead>
+            <tbody id="sourceStatsBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+ 
     <!-- STAFF PRODUCTIVITY RANKING TABLE -->
     <section class="table-card bg-white rounded-xl border border-slate-200 shadow-2xs mb-5 overflow-hidden">
       <div class="px-4 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
@@ -579,7 +643,7 @@
           </div>
         </div>
       </div>
-
+ 
       <div class="table-wrapper overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
@@ -603,7 +667,7 @@
         </table>
       </div>
     </section>
-
+ 
     <!-- LEAD PIPELINE & DEALS TABLE -->
     <section class="table-card bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
       <div class="px-4 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
@@ -616,13 +680,13 @@
             <p id="dealsCountLabel" class="text-xs text-slate-500">Hiển thị 0 bản ghi</p>
           </div>
         </div>
-
+ 
         <!-- Bộ lọc trạng thái, Nguồn Lead & Tìm kiếm (Ẩn khi in) -->
         <div class="no-print flex flex-wrap items-center gap-2">
           <select id="filterSourceTable" aria-label="Nguồn khách (toàn bộ báo cáo)" onchange="setSourceFilter(this.value)" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
             <option value="ALL">Tất cả nguồn</option>
           </select>
-
+ 
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
             <button onclick="setStatusFilter('ALL')" id="stFilter-ALL" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Tất cả</button>
             <button onclick="setStatusFilter('lead')" id="stFilter-lead" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Đang có</button>
@@ -630,14 +694,14 @@
             <button onclick="setStatusFilter('closed')" id="stFilter-closed" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Đã chốt</button>
             <button onclick="setStatusFilter('cancelled')" id="stFilter-cancelled" class="st-filter-btn px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer">Hủy/Trượt</button>
           </div>
-
+ 
           <div class="relative">
             <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
             <input type="text" id="searchInput" oninput="renderAll()" placeholder="Tìm khách, SĐT, nguồn, SP..." class="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-52" />
           </div>
         </div>
       </div>
-
+ 
       <div class="table-wrapper overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead id="dealsTableHead">
@@ -650,7 +714,7 @@
       </div>
     </section>
   </main>
-
+ 
   <!-- ==================== MODAL 1: QUẢN LÝ NHÂN SỰ & KPI ==================== -->
   <div id="staffModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -663,7 +727,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-
+ 
       <div class="p-5 overflow-y-auto space-y-5">
         <!-- Form thêm / sửa nhân sự -->
         <form id="staffForm" onsubmit="handleSaveStaff(event)" class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-4">
@@ -691,7 +755,7 @@
             </div>
           </div>
         </form>
-
+ 
         <!-- Danh sách nhân sự -->
         <div class="border border-slate-200 rounded-xl overflow-hidden">
           <table class="w-full text-left border-collapse text-xs">
@@ -712,7 +776,7 @@
       </div>
     </div>
   </div>
-
+ 
   <!-- ==================== MODAL 2: CẤU HÌNH TRƯỜNG TÙY CHỈNH ==================== -->
   <div id="customFieldsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -725,7 +789,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-
+ 
       <div class="p-5 overflow-y-auto space-y-4">
         <!-- Gợi ý thêm nhanh -->
         <div class="flex flex-wrap items-center gap-1.5">
@@ -735,7 +799,7 @@
           <button type="button" onclick="quickCreatePresetField('Số lượng SP', 'number', '')" class="px-2.5 py-1 text-[11px] font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-md border border-purple-200 cursor-pointer">+ Số lượng SP</button>
           <button type="button" onclick="quickCreatePresetField('Ngày giao dự kiến', 'date', '')" class="px-2.5 py-1 text-[11px] font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 rounded-md border border-purple-200 cursor-pointer">+ Ngày giao dự kiến</button>
         </div>
-
+ 
         <!-- Form thêm / sửa trường -->
         <form id="customFieldForm" onsubmit="handleSaveCustomField(event)" class="bg-purple-50/60 border border-purple-100 rounded-xl p-4">
           <input type="hidden" id="editFieldId" value="" />
@@ -767,7 +831,7 @@
             </div>
           </div>
         </form>
-
+ 
         <!-- Danh sách các trường đã tạo -->
         <div class="border border-slate-200 rounded-xl overflow-hidden">
           <table class="w-full text-left border-collapse text-xs">
@@ -788,7 +852,7 @@
       </div>
     </div>
   </div>
-
+ 
   <!-- ==================== MODAL 3: THÊM / SỬA CHI TIẾT LEAD & ĐƠN HÀNG ==================== -->
   <div id="dealModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -801,10 +865,10 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-
+ 
       <form id="dealForm" onsubmit="handleSaveDeal(event)" class="p-5 overflow-y-auto space-y-4">
         <input type="hidden" id="editDealId" value="" />
-
+ 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Nhân sự phụ trách *</label>
@@ -817,7 +881,7 @@
             <input type="date" id="dealDateInput" required class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-
+ 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Tên khách hàng / Doanh nghiệp *</label>
@@ -828,7 +892,7 @@
             <input type="text" id="dealPhoneInput" placeholder="VD: 0905xxxxxx" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-
+ 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -848,7 +912,7 @@
             <input type="text" id="dealProductInput" placeholder="VD: Áo thun đồng phục 100 cái" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-
+ 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Giá trị đơn hàng (VNĐ) *</label>
@@ -868,12 +932,13 @@
             <input type="number" id="dealProbInput" min="0" max="100" step="any" value="30" class="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
-
+ 
         <div id="dealCancelReasonWrap" class="hidden bg-rose-50/60 border border-rose-200 rounded-xl p-3">
-          <label for="dealCancelReason" class="block text-[11px] font-bold text-rose-700 mb-1">Lý do hủy/trượt khách *</label>
-          <input type="text" id="dealCancelReason" list="cancelReasonSuggestions" placeholder="Chọn hoặc nhập lý do cụ thể..." class="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
+          <label for="dealCancelReason" class="block text-[11px] font-bold text-rose-700 mb-1.5">Lý do hủy/trượt khách * <span class="font-normal text-slate-500">(chọn gợi ý hoặc tự nhập)</span></label>
+          <div id="dealReasonChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <input type="text" id="dealCancelReason" oninput="syncReasonChips('deal')" placeholder="Hoặc tự nhập lý do khác..." class="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
         </div>
-
+ 
         <!-- Khu vực render các trường tùy chỉnh (Custom Fields) -->
         <div id="dealCustomFieldsContainer" class="hidden pt-3 border-t border-slate-200">
           <h4 class="text-xs font-bold text-purple-700 mb-2.5 flex items-center gap-1.5">
@@ -882,12 +947,12 @@
           </h4>
           <div id="dealCustomFieldsInputs" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
         </div>
-
+ 
         <div>
           <label class="block text-[11px] font-bold text-slate-700 mb-1">Ghi chú tiến độ / Yêu cầu khách hàng</label>
           <textarea id="dealNoteInput" rows="2" placeholder="Ghi chú chi tiết về đơn hàng, lịch hẹn gọi lại..." class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
-
+ 
         <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
           <button type="button" onclick="closeModal('dealModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
             Hủy bỏ
@@ -899,7 +964,7 @@
       </form>
     </div>
   </div>
-
+ 
   <!-- ==================== MODAL 4: QUẢN LÝ & CHỈNH SỬA NGUỒN LEAD ==================== -->
   <div id="sourcesModal" class="no-print hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
@@ -912,7 +977,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-
+ 
       <div class="p-5 overflow-y-auto space-y-4">
         <form id="sourceForm" onsubmit="handleSaveSource(event)" class="bg-sky-50/70 border border-sky-200/80 rounded-xl p-3.5 flex items-center gap-2">
           <input type="hidden" id="editSourceIndex" value="" />
@@ -924,7 +989,7 @@
             Hủy
           </button>
         </form>
-
+ 
         <div class="border border-slate-200 rounded-xl overflow-hidden">
           <table class="w-full text-left border-collapse text-xs">
             <thead class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
@@ -939,7 +1004,7 @@
             </tbody>
           </table>
         </div>
-
+ 
         <div class="flex items-center justify-between pt-1">
           <button type="button" onclick="restoreDefaultSources()" class="text-[11px] font-semibold text-slate-500 hover:text-sky-600 underline cursor-pointer">
             Khôi phục 5 nguồn mặc định
@@ -951,14 +1016,34 @@
       </div>
     </div>
   </div>
-
+ 
+  <!-- ==================== MODAL 5: LÝ DO HỦY / TRƯỢT KHÁCH ==================== -->
+  <div id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle" class="no-print hidden fixed inset-0 z-[60] bg-slate-900/50 flex items-center justify-center p-4">
+    <form id="cancelForm" onsubmit="handleSaveCancelReason(event)" class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <h3 id="cancelModalTitle" class="text-base font-bold text-slate-900">Vì sao khách hủy / trượt?</h3>
+        <p id="cancelDealInfo" class="text-xs text-slate-500 mt-0.5 break-words"></p>
+      </div>
+      <div class="p-5 overflow-y-auto">
+        <input type="hidden" id="cancelDealId" value="" />
+        <div id="cancelReasonChips" class="flex flex-wrap gap-1.5 mb-3"></div>
+        <label for="cancelCancelReason" class="block text-[11px] font-bold text-slate-700 mb-1">Lý do * (chọn gợi ý phía trên hoặc tự nhập)</label>
+        <input type="text" id="cancelCancelReason" required oninput="syncReasonChips('cancel')" placeholder="VD: Khách đổi sang mẫu có sẵn bên khác" class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-rose-500" />
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeModal('cancelModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">Quay lại</button>
+        <button type="submit" id="cancelSubmitBtn" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">Xác nhận hủy</button>
+      </div>
+    </form>
+  </div>
+ 
   <!-- TOAST NOTIFICATION -->
   <div id="toastBox" class="no-print fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
-
+ 
   <script>
     // ==================== STATE & STORAGE ====================
     const STORAGE_KEY = 'salespulse_pro_v2_data';
-
+ 
     const DEFAULT_SOURCES = [
       'Khách out',
       'Pancake',
@@ -966,7 +1051,19 @@
       'Khách anh Tú',
       'Khách trực tiếp'
     ];
-
+ 
+    const DEFAULT_CANCEL_REASONS = [
+      'Giá cao / Vượt ngân sách',
+      'Khách chọn nhà cung cấp khác',
+      'Khách không phản hồi',
+      'Khách chưa có nhu cầu / Hoãn đặt hàng',
+      'Không phù hợp mẫu mã / Chất liệu',
+      'Không đáp ứng thời gian giao hàng',
+      'Số lượng không phù hợp'
+    ];
+    const NO_REASON_LABEL = 'Chưa nhập lý do';
+    const NO_SOURCE_LABEL = 'Chưa có nguồn';
+ 
     let appState = {
       staff: [],        // { id, name, role, monthlyKpi, active }
       deals: [],        // { id, staffId, customer, phone, source, product, value, status, probability, date, note, cancelReason, customValues: {} }
@@ -974,18 +1071,19 @@
       sources: [...DEFAULT_SOURCES],
       workDays: 26
     };
-
+ 
     let uiState = {
       periodMode: 'month', // 'day' | 'week' | 'month' | 'custom'
       statusFilter: 'ALL'
     };
-
+ 
     let charts = {
       staff: null,
       funnel: null,
-      trend: null
+      trend: null,
+      source: null
     };
-
+ 
     // ==================== INITIALIZATION ====================
     function loadState() {
       try {
@@ -1005,18 +1103,18 @@
       }
       document.getElementById('workDaysInput').value = appState.workDays;
     }
-
+ 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
     }
-
+ 
     function initDates() {
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
       const todayStr = `${yyyy}-${mm}-${dd}`;
-
+ 
       document.getElementById('inputDay').value = todayStr;
       document.getElementById('inputMonth').value = `${yyyy}-${mm}`;
       document.getElementById('inputWeek').value = getISOWeekString(today);
@@ -1024,7 +1122,7 @@
       document.getElementById('inputCustomEnd').value = todayStr;
       document.getElementById('qaDate').value = todayStr;
     }
-
+ 
     // ==================== DATE & PERIOD HELPERS ====================
     function getISOWeekString(date) {
       const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -1034,7 +1132,7 @@
       const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
       return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
     }
-
+ 
     function getWeekDateRange(weekStr) {
       const [yearStr, wStr] = weekStr.split('-W');
       const year = parseInt(yearStr, 10);
@@ -1051,30 +1149,30 @@
       sunday.setDate(monday.getDate() + 6);
       return { start: formatYMD(monday), end: formatYMD(sunday), monday, sunday };
     }
-
+ 
     function formatYMD(d) {
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
     }
-
+ 
     function formatDMY(ymd) {
       if (!ymd) return '';
       const [y, m, d] = ymd.split('-');
       return `${d}/${m}/${y}`;
     }
-
+ 
     function formatDM(ymd) {
       if (!ymd) return '';
       const [, m, d] = ymd.split('-');
       return `${d}/${m}`;
     }
-
+ 
     function getActivePeriodInfo() {
       const mode = uiState.periodMode;
       const workDays = appState.workDays || 26;
-
+ 
       if (mode === 'day') {
         const dayVal = document.getElementById('inputDay').value || formatYMD(new Date());
         return {
@@ -1086,7 +1184,7 @@
           shortLabel: `Ngày ${formatDMY(dayVal)} (Quy đổi 1/${workDays} KPI tháng)`
         };
       }
-
+ 
       if (mode === 'week') {
         const weekVal = document.getElementById('inputWeek').value || getISOWeekString(new Date());
         const { start, end } = getWeekDateRange(weekVal);
@@ -1101,7 +1199,7 @@
           shortLabel: `Tuần ${weekNum} (${formatDM(start)} - ${formatDM(end)}) • Quy đổi 25% KPI tháng`
         };
       }
-
+ 
       if (mode === 'month') {
         const monthVal = document.getElementById('inputMonth').value || formatYMD(new Date()).slice(0, 7);
         const [y, m] = monthVal.split('-').map(Number);
@@ -1117,7 +1215,7 @@
           shortLabel: `Tháng ${String(m).padStart(2, '0')}/${y} • 100% KPI tháng`
         };
       }
-
+ 
       // custom
       const start = document.getElementById('inputCustomStart').value || formatYMD(new Date());
       const end = document.getElementById('inputCustomEnd').value || start;
@@ -1131,7 +1229,7 @@
         shortLabel: `Từ ${formatDMY(start)} đến ${formatDMY(end)} (${diffDays} ngày)`
       };
     }
-
+ 
     function setPeriodMode(mode) {
       uiState.periodMode = mode;
       ['day', 'week', 'month', 'custom'].forEach(m => {
@@ -1152,7 +1250,7 @@
       document.getElementById('periodNavigator').style.display = mode === 'custom' ? 'none' : 'flex';
       renderAll();
     }
-
+ 
     function shiftPeriod(delta) {
       const mode = uiState.periodMode;
       if (mode === 'day') {
@@ -1170,12 +1268,12 @@
       }
       renderAll();
     }
-
+ 
     function resetToCurrentPeriod() {
       initDates();
       renderAll();
     }
-
+ 
     function saveWorkDays() {
       const val = parseInt(document.getElementById('workDaysInput').value, 10);
       appState.workDays = val > 0 && val <= 31 ? val : 26;
@@ -1183,7 +1281,7 @@
       saveState();
       renderAll();
     }
-
+ 
     // ==================== CURRENCY & FORMATTING (HỖ TRỢ SỐ LẺ VAT CHÍNH XÁC) ====================
     function formatVND(amount) {
       const num = Number(amount) || 0;
@@ -1192,7 +1290,7 @@
         maximumFractionDigits: 2
       }) + ' ₫';
     }
-
+ 
     function formatShortMoney(amount) {
       const num = Number(amount) || 0;
       if (num >= 1e9) return (num / 1e9).toFixed(3).replace(/\.?0+$/, '') + ' Tỷ';
@@ -1200,7 +1298,7 @@
       if (num >= 1e3) return (num / 1e3).toFixed(2).replace(/\.?0+$/, '') + ' K';
       return num.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' ₫';
     }
-
+ 
     function showToast(message, type = 'success') {
       const box = document.getElementById('toastBox');
       const el = document.createElement('div');
@@ -1217,17 +1315,21 @@
         setTimeout(() => el.remove(), 300);
       }, 2800);
     }
-
+ 
     // ==================== LEAD SOURCES MANAGEMENT ====================
     function handleSaveSource(e) {
       e.preventDefault();
       const idxStr = document.getElementById('editSourceIndex').value;
       const name = document.getElementById('sourceNameInput').value.trim();
       if (!name) return;
-
+ 
       if (idxStr !== '') {
         const idx = parseInt(idxStr, 10);
         const oldName = appState.sources[idx];
+        if (appState.sources.some((s, i) => i !== idx && s.toLowerCase() === name.toLowerCase())) {
+          showToast(`Nguồn "${name}" đã tồn tại`, 'info');
+          return;
+        }
         const wasSelected = document.getElementById('filterSource').value === oldName;
         appState.sources[idx] = name;
         if (oldName && oldName !== name) {
@@ -1248,12 +1350,12 @@
         appState.sources.push(name);
         showToast(`Đã thêm nguồn "${name}"`);
       }
-
+ 
       resetSourceForm();
       saveState();
       renderAll();
     }
-
+ 
     function editSource(idx) {
       const val = appState.sources[idx];
       if (!val) return;
@@ -1263,7 +1365,7 @@
       document.getElementById('sourceCancelEditBtn').classList.remove('hidden');
       document.getElementById('sourceNameInput').focus();
     }
-
+ 
     function deleteSource(idx) {
       const name = appState.sources[idx];
       if (!confirm(`Xóa nguồn "${name}" khỏi danh sách chọn? (Các đơn đã lưu trước đó vẫn giữ nguyên tên nguồn)`)) return;
@@ -1275,14 +1377,14 @@
       renderAll();
       showToast(`Đã xóa nguồn "${name}"`, 'info');
     }
-
+ 
     function resetSourceForm() {
       document.getElementById('editSourceIndex').value = '';
       document.getElementById('sourceForm').reset();
       document.getElementById('sourceSubmitBtn').textContent = '+ Thêm nguồn';
       document.getElementById('sourceCancelEditBtn').classList.add('hidden');
     }
-
+ 
     function restoreDefaultSources() {
       if (!confirm('Khôi phục danh sách 5 nguồn mặc định (Khách out, Pancake, Khách cũ, Khách anh Tú, Khách trực tiếp)?')) return;
       appState.sources = [...DEFAULT_SOURCES];
@@ -1291,7 +1393,7 @@
       renderAll();
       showToast('Đã khôi phục 5 nguồn mặc định');
     }
-
+ 
     function handleDealSourceSelectChange() {
       const sel = document.getElementById('dealSourceSelect');
       const customInp = document.getElementById('dealSourceCustomInput');
@@ -1303,17 +1405,17 @@
         customInp.value = '';
       }
     }
-
+ 
     function renderSourcesSelectorsAndModal() {
       document.getElementById('navSourceCount').textContent = appState.sources.length;
-
+ 
       // 1. Quick Add Select
       const qaSel = document.getElementById('qaSource');
       const prevQa = qaSel.value;
       qaSel.innerHTML = `<option value="">-- Chọn nguồn --</option>` +
         appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
       if ([...qaSel.options].some(o => o.value === prevQa)) qaSel.value = prevQa;
-
+ 
       // 2. Dashboard and table source filters (including custom and historical sources)
       const filterSel = document.getElementById('filterSource');
       const tableFilterSel = document.getElementById('filterSourceTable');
@@ -1325,7 +1427,7 @@
       tableFilterSel.innerHTML = filterOptions;
       filterSel.value = [...filterSel.options].some(o => o.value === prevFilter) ? prevFilter : 'ALL';
       tableFilterSel.value = filterSel.value;
-
+ 
       // 3. Deal Modal Select
       const dealSel = document.getElementById('dealSourceSelect');
       const prevDeal = dealSel.value;
@@ -1333,14 +1435,14 @@
         appState.sources.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
         `<option value="__CUSTOM__">+ Nguồn khác (Tự nhập)...</option>`;
       if ([...dealSel.options].some(o => o.value === prevDeal)) dealSel.value = prevDeal;
-
+ 
       // 4. Sources Modal Table
       const tbody = document.getElementById('sourcesListBody');
       if (appState.sources.length === 0) {
         tbody.innerHTML = `<tr><td colspan="3" class="py-5 text-center text-slate-400">Chưa có nguồn nào. Hãy thêm nguồn ở ô phía trên.</td></tr>`;
         return;
       }
-
+ 
       tbody.innerHTML = appState.sources.map((src, idx) => `
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 text-center font-semibold text-slate-400">${idx + 1}</td>
@@ -1352,7 +1454,7 @@
         </tr>
       `).join('');
     }
-
+ 
     // ==================== STAFF MANAGEMENT ====================
     function handleSaveStaff(e) {
       e.preventDefault();
@@ -1360,9 +1462,9 @@
       const name = document.getElementById('staffNameInput').value.trim();
       const role = document.getElementById('staffRoleInput').value.trim() || 'Sales Executive';
       const monthlyKpi = Number(document.getElementById('staffKpiInput').value) || 0;
-
+ 
       if (!name) return;
-
+ 
       if (id) {
         const idx = appState.staff.findIndex(s => s.id === id);
         if (idx !== -1) {
@@ -1379,12 +1481,12 @@
         });
         showToast('Đã thêm nhân sự mới');
       }
-
+ 
       resetStaffForm();
       saveState();
       renderAll();
     }
-
+ 
     function editStaff(id) {
       const st = appState.staff.find(s => s.id === id);
       if (!st) return;
@@ -1395,14 +1497,14 @@
       document.getElementById('staffSubmitBtn').textContent = 'Cập nhật';
       document.getElementById('staffCancelEditBtn').classList.remove('hidden');
     }
-
+ 
     function resetStaffForm() {
       document.getElementById('editStaffId').value = '';
       document.getElementById('staffForm').reset();
       document.getElementById('staffSubmitBtn').textContent = '+ Thêm';
       document.getElementById('staffCancelEditBtn').classList.add('hidden');
     }
-
+ 
     function toggleStaffActive(id) {
       const st = appState.staff.find(s => s.id === id);
       if (!st) return;
@@ -1411,19 +1513,19 @@
       renderAll();
       showToast(st.active ? `Đã kích hoạt lại: ${st.name}` : `Đã chuyển ${st.name} sang trạng thái Nghỉ việc`, 'info');
     }
-
+ 
     function renderStaffSelectorsAndModal() {
       const filterSelect = document.getElementById('filterStaff');
       const currentFilter = filterSelect.value;
       filterSelect.innerHTML = `<option value="ALL">Toàn bộ Team (${appState.staff.length})</option>`;
       appState.staff.forEach(s => {
         const statusTag = s.active ? '' : ' (Đã nghỉ)';
-        filterSelect.innerHTML += `<option value="${s.id}">${s.name}${statusTag}</option>`;
+        filterSelect.innerHTML += `<option value="${s.id}">${escapeHtml(s.name)}${statusTag}</option>`;
       });
       if ([...filterSelect.options].some(o => o.value === currentFilter)) {
         filterSelect.value = currentFilter;
       }
-
+ 
       // Quick Add & Deal Modal selects
       const activeStaff = appState.staff.filter(s => s.active);
       ['qaStaff', 'dealStaffSelect'].forEach(selId => {
@@ -1431,7 +1533,7 @@
         const prev = sel.value;
         sel.innerHTML = `<option value="">-- Chọn nhân sự --</option>`;
         activeStaff.forEach(s => {
-          sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+          sel.innerHTML += `<option value="${s.id}">${escapeHtml(s.name)}</option>`;
         });
         if (activeStaff.length === 1 && !prev) {
           sel.value = activeStaff[0].id;
@@ -1439,16 +1541,16 @@
           sel.value = prev;
         }
       });
-
+ 
       document.getElementById('navStaffCount').textContent = activeStaff.length;
-
+ 
       // Modal List
       const tbody = document.getElementById('staffModalListBody');
       if (appState.staff.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có nhân sự nào. Hãy thêm nhân sự ở biểu mẫu phía trên.</td></tr>`;
         return;
       }
-
+ 
       tbody.innerHTML = appState.staff.map(s => `
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
@@ -1469,7 +1571,7 @@
         </tr>
       `).join('');
     }
-
+ 
     // ==================== CUSTOM FIELDS MANAGEMENT ====================
     function toggleCfOptionsInput() {
       const type = document.getElementById('cfTypeInput').value;
@@ -1487,7 +1589,7 @@
         optInput.placeholder = 'Chỉ dùng cho Select';
       }
     }
-
+ 
     function quickCreatePresetField(label, type, optionsStr) {
       if (appState.customFields.some(f => f.label.toLowerCase() === label.toLowerCase())) {
         showToast(`Trường "${label}" đã tồn tại`, 'info');
@@ -1504,7 +1606,7 @@
       renderAll();
       showToast(`Đã thêm trường "${label}"`);
     }
-
+ 
     function handleSaveCustomField(e) {
       e.preventDefault();
       const id = document.getElementById('editFieldId').value;
@@ -1514,9 +1616,9 @@
       const options = type === 'select'
         ? rawOpts.split(',').map(s => s.trim()).filter(Boolean)
         : [];
-
+ 
       if (!label) return;
-
+ 
       if (id) {
         const idx = appState.customFields.findIndex(f => f.id === id);
         if (idx !== -1) {
@@ -1533,12 +1635,12 @@
         });
         showToast('Đã tạo trường tùy chỉnh mới');
       }
-
+ 
       resetCustomFieldForm();
       saveState();
       renderAll();
     }
-
+ 
     function editCustomField(id) {
       const cf = appState.customFields.find(f => f.id === id);
       if (!cf) return;
@@ -1550,7 +1652,7 @@
       document.getElementById('cfSubmitBtn').textContent = 'Cập nhật';
       document.getElementById('cfCancelBtn').classList.remove('hidden');
     }
-
+ 
     function resetCustomFieldForm() {
       document.getElementById('editFieldId').value = '';
       document.getElementById('customFieldForm').reset();
@@ -1558,7 +1660,7 @@
       document.getElementById('cfSubmitBtn').textContent = '+ Tạo';
       document.getElementById('cfCancelBtn').classList.add('hidden');
     }
-
+ 
     function toggleCustomFieldVisibility(id) {
       const cf = appState.customFields.find(f => f.id === id);
       if (!cf) return;
@@ -1566,7 +1668,7 @@
       saveState();
       renderAll();
     }
-
+ 
     function deleteCustomField(id) {
       if (!confirm('Xóa trường tùy chỉnh này? Dữ liệu của cột này trong các đơn hàng sẽ bị ẩn.')) return;
       appState.customFields = appState.customFields.filter(f => f.id !== id);
@@ -1574,7 +1676,7 @@
       renderAll();
       showToast('Đã xóa trường tùy chỉnh', 'info');
     }
-
+ 
     function renderCustomFieldsModal() {
       document.getElementById('navFieldCount').textContent = appState.customFields.length;
       const tbody = document.getElementById('customFieldsListBody');
@@ -1582,7 +1684,7 @@
         tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có trường tùy chỉnh nào. Bạn có thể tạo ở trên hoặc chọn nhanh từ gợi ý.</td></tr>`;
         return;
       }
-
+ 
       const typeNames = { text: 'Văn bản', number: 'Số', select: 'Danh sách chọn', date: 'Ngày tháng' };
       tbody.innerHTML = appState.customFields.map(cf => `
         <tr class="hover:bg-slate-50">
@@ -1599,8 +1701,73 @@
         </tr>
       `).join('');
     }
-
+ 
     // ==================== DEALS / LEAD PIPELINE MANAGEMENT ====================
+    // Gợi ý = danh sách mặc định + tối đa 5 lý do team tự nhập nhiều nhất
+    function getReasonSuggestions() {
+      const known = new Set(DEFAULT_CANCEL_REASONS.map(x => x.toLowerCase()));
+      const used = new Map();
+      appState.deals.forEach(d => {
+        const text = d.status === 'cancelled' ? (d.cancelReason || '').trim() : '';
+        const key = text.toLowerCase();
+        if (!text || known.has(key)) return;
+        const item = used.get(key) || { text, count: 0 };
+        item.count++;
+        used.set(key, item);
+      });
+      const custom = [...used.values()].sort((a, b) => b.count - a.count).slice(0, 5).map(x => x.text);
+      return [...DEFAULT_CANCEL_REASONS, ...custom];
+    }
+ 
+    function renderReasonChips(mode) {
+      document.getElementById(mode + 'ReasonChips').innerHTML = getReasonSuggestions().map(text =>
+        `<button type="button" class="reason-chip" aria-pressed="false" data-reason="${escapeHtml(text)}" onclick="pickReason('${mode}', this.dataset.reason)">${escapeHtml(text)}</button>`
+      ).join('');
+      syncReasonChips(mode);
+    }
+ 
+    function pickReason(mode, text) {
+      document.getElementById(mode + 'CancelReason').value = text;
+      syncReasonChips(mode);
+    }
+ 
+    function syncReasonChips(mode) {
+      const value = document.getElementById(mode + 'CancelReason').value.trim();
+      document.querySelectorAll(`#${mode}ReasonChips .reason-chip`).forEach(chip => {
+        chip.setAttribute('aria-pressed', String(chip.dataset.reason === value));
+      });
+      if (mode === 'cancel') document.getElementById('cancelSubmitBtn').disabled = !value;
+    }
+ 
+    // Trạng thái chỉ đổi sang Hủy/Trượt sau khi đã có lý do. Bấm "Quay lại" thì đơn giữ nguyên.
+    function openCancelModal(dealId) {
+      const d = appState.deals.find(item => item.id === dealId);
+      if (!d) return;
+      const isEdit = d.status === 'cancelled';
+      document.getElementById('cancelDealId').value = d.id;
+      document.getElementById('cancelDealInfo').textContent = `${d.customer} • ${formatVND(d.value)}`;
+      document.getElementById('cancelCancelReason').value = isEdit ? (d.cancelReason || '') : '';
+      document.getElementById('cancelSubmitBtn').textContent = isEdit ? 'Lưu lý do' : 'Xác nhận hủy';
+      renderReasonChips('cancel');
+      openModal('cancelModal');
+      document.getElementById('cancelCancelReason').focus();
+    }
+ 
+    function handleSaveCancelReason(e) {
+      e.preventDefault();
+      const reason = document.getElementById('cancelCancelReason').value.trim();
+      const d = appState.deals.find(item => item.id === document.getElementById('cancelDealId').value);
+      if (!d || !reason) return;
+      const isEdit = d.status === 'cancelled';
+      d.status = 'cancelled';
+      d.probability = 0;
+      d.cancelReason = reason;
+      closeModal('cancelModal');
+      saveState();
+      renderAll();
+      showToast(isEdit ? 'Đã cập nhật lý do hủy/trượt' : 'Đã chuyển sang Hủy/Trượt');
+    }
+ 
     function syncCancelReasonField(mode) {
       const status = document.getElementById(mode === 'qa' ? 'qaStatus' : 'dealStatusSelect').value;
       const input = document.getElementById(mode + 'CancelReason');
@@ -1608,13 +1775,19 @@
       document.getElementById(mode + 'CancelReasonWrap').classList.toggle('hidden', !isCancelled);
       input.required = isCancelled;
       input.disabled = !isCancelled;
+      if (isCancelled) renderReasonChips(mode);
     }
-
+ 
+    function toggleSourceFilter(source) {
+      const current = document.getElementById('filterSource').value;
+      setSourceFilter(current === source ? 'ALL' : source);
+    }
+ 
     function setSourceFilter(source) {
       document.getElementById('filterSource').value = source;
       renderAll();
     }
-
+ 
     function handleQuickAdd(e) {
       e.preventDefault();
       if (appState.staff.length === 0) {
@@ -1635,11 +1808,11 @@
         return;
       }
       const date = document.getElementById('qaDate').value;
-
+ 
       if (!staffId || !customer || !date) return;
-
+ 
       const defaultProb = status === 'closed' ? 100 : status === 'expected' ? 70 : status === 'lead' ? 30 : 0;
-
+ 
       appState.deals.unshift({
         id: 'dl_' + Date.now(),
         staffId,
@@ -1655,23 +1828,24 @@
         cancelReason,
         customValues: {}
       });
-
+ 
       document.getElementById('qaCustomer').value = '';
       document.getElementById('qaProduct').value = '';
       document.getElementById('qaValue').value = '';
       document.getElementById('qaCancelReason').value = '';
       saveState();
       renderAll();
+      syncCancelReasonField('qa');
       showToast('Đã thêm bản ghi mới thành công');
     }
-
-    function openDealModal(dealId = null, nextStatus = null) {
+ 
+    function openDealModal(dealId = null) {
       if (appState.staff.length === 0) {
         showToast('Hãy thêm nhân sự trước khi tạo Lead / Đơn hàng!', 'error');
         openModal('staffModal');
         return;
       }
-
+ 
       const form = document.getElementById('dealForm');
       form.reset();
       document.getElementById('editDealId').value = '';
@@ -1679,7 +1853,7 @@
       document.getElementById('dealDateInput').value = document.getElementById('qaDate').value || formatYMD(new Date());
       document.getElementById('dealSourceCustomInput').classList.add('hidden');
       document.getElementById('dealSourceCustomInput').value = '';
-
+ 
       // Render custom fields inputs
       const cfContainer = document.getElementById('dealCustomFieldsContainer');
       const cfInputs = document.getElementById('dealCustomFieldsInputs');
@@ -1710,7 +1884,7 @@
         cfContainer.classList.add('hidden');
         cfInputs.innerHTML = '';
       }
-
+ 
       if (dealId) {
         const d = appState.deals.find(item => item.id === dealId);
         if (d) {
@@ -1719,13 +1893,13 @@
           const sel = document.getElementById('dealStaffSelect');
           if (![...sel.options].some(o => o.value === d.staffId)) {
             const st = appState.staff.find(s => s.id === d.staffId);
-            if (st) sel.innerHTML += `<option value="${st.id}">${st.name} (Đã nghỉ)</option>`;
+            if (st) sel.innerHTML += `<option value="${st.id}">${escapeHtml(st.name)} (Đã nghỉ)</option>`;
           }
           sel.value = d.staffId;
           document.getElementById('dealDateInput').value = d.date;
           document.getElementById('dealCustomerInput').value = d.customer;
           document.getElementById('dealPhoneInput').value = d.phone || '';
-
+ 
           const srcSel = document.getElementById('dealSourceSelect');
           const srcCustom = document.getElementById('dealSourceCustomInput');
           if (!d.source) {
@@ -1737,14 +1911,14 @@
             srcCustom.classList.remove('hidden');
             srcCustom.value = d.source;
           }
-
+ 
           document.getElementById('dealProductInput').value = d.product || '';
           document.getElementById('dealValueInput').value = d.value;
           document.getElementById('dealStatusSelect').value = d.status;
           document.getElementById('dealProbInput').value = d.probability ?? 30;
           document.getElementById('dealNoteInput').value = d.note || '';
           document.getElementById('dealCancelReason').value = d.cancelReason || '';
-
+ 
           appState.customFields.forEach(cf => {
             const el = document.getElementById(`cf_val_${cf.id}`);
             if (el && d.customValues && d.customValues[cf.id] !== undefined) {
@@ -1758,16 +1932,11 @@
           document.getElementById('dealStaffSelect').value = activeStaff[0].id;
         }
       }
-
-      if (nextStatus) {
-        document.getElementById('dealStatusSelect').value = nextStatus;
-        autoAdjustProbability();
-      }
+ 
       syncCancelReasonField('deal');
       openModal('dealModal');
-      if (nextStatus === 'cancelled') document.getElementById('dealCancelReason').focus();
     }
-
+ 
     function autoAdjustProbability() {
       const st = document.getElementById('dealStatusSelect').value;
       const probEl = document.getElementById('dealProbInput');
@@ -1777,7 +1946,7 @@
       else probEl.value = 0;
       syncCancelReasonField('deal');
     }
-
+ 
     function handleSaveDeal(e) {
       e.preventDefault();
       const id = document.getElementById('editDealId').value;
@@ -1785,12 +1954,12 @@
       const date = document.getElementById('dealDateInput').value;
       const customer = document.getElementById('dealCustomerInput').value.trim();
       const phone = document.getElementById('dealPhoneInput').value.trim();
-
+ 
       const srcSelVal = document.getElementById('dealSourceSelect').value;
       const source = srcSelVal === '__CUSTOM__'
         ? document.getElementById('dealSourceCustomInput').value.trim()
         : srcSelVal;
-
+ 
       const product = document.getElementById('dealProductInput').value.trim();
       const value = Number(document.getElementById('dealValueInput').value) || 0;
       const status = document.getElementById('dealStatusSelect').value;
@@ -1802,15 +1971,15 @@
       }
       const probability = Math.min(100, Math.max(0, Number(document.getElementById('dealProbInput').value) || 0));
       const note = document.getElementById('dealNoteInput').value.trim();
-
+ 
       const customValues = {};
       appState.customFields.forEach(cf => {
         const el = document.getElementById(`cf_val_${cf.id}`);
         if (el) customValues[cf.id] = el.value;
       });
-
+ 
       const payload = { staffId, date, customer, phone, source, product, value, status, probability: status === 'cancelled' ? 0 : probability, note, cancelReason, customValues };
-
+ 
       if (id) {
         const idx = appState.deals.findIndex(d => d.id === id);
         if (idx !== -1) {
@@ -1821,12 +1990,12 @@
         appState.deals.unshift({ id: 'dl_' + Date.now(), ...payload });
         showToast('Đã thêm đơn hàng mới');
       }
-
+ 
       closeModal('dealModal');
       saveState();
       renderAll();
     }
-
+ 
     function changeDealSourceInline(dealId, newSource) {
       const d = appState.deals.find(item => item.id === dealId);
       if (!d) return;
@@ -1835,26 +2004,26 @@
       renderAll();
       showToast(newSource ? `Đã đổi nguồn: ${newSource}` : 'Đã xóa nguồn đơn hàng');
     }
-
+ 
     function changeDealStatusInline(dealId, newStatus, selectEl) {
       const d = appState.deals.find(item => item.id === dealId);
       if (!d) return;
       if (newStatus === 'cancelled' && d.status !== 'cancelled') {
-        // Wait for confirmation and the reason before changing stored status.
         if (selectEl) selectEl.value = d.status;
-        openDealModal(dealId, 'cancelled');
+        openCancelModal(dealId);
         return;
       }
       d.status = newStatus;
       if (newStatus !== 'cancelled') d.cancelReason = '';
       if (newStatus === 'closed') d.probability = 100;
       else if (newStatus === 'expected' && d.probability < 50) d.probability = 70;
-      else if (newStatus === 'cancelled') d.probability = 0;
+      else if (newStatus === 'lead' && (!d.probability || d.probability === 100)) d.probability = 30;
+      if (newStatus === 'expected' && d.probability === 100) d.probability = 70;
       saveState();
       renderAll();
       showToast('Đã cập nhật trạng thái đơn');
     }
-
+ 
     function deleteDeal(dealId) {
       if (!confirm('Bạn có chắc muốn xóa bản ghi này?')) return;
       appState.deals = appState.deals.filter(d => d.id !== dealId);
@@ -1862,19 +2031,19 @@
       renderAll();
       showToast('Đã xóa bản ghi', 'info');
     }
-
+ 
     function setStatusFilter(st) {
       uiState.statusFilter = st;
       renderAll();
     }
-
+ 
     // ==================== FILTERED DATA COMPUTATION ====================
     function getFilteredData() {
       const period = getActivePeriodInfo();
       const selectedStaffId = document.getElementById('filterStaff').value;
       const selectedSource = document.getElementById('filterSource').value;
       const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-
+ 
       const staffPeriodDeals = appState.deals.filter(d => {
         if (d.date < period.start || d.date > period.end) return false;
         if (selectedStaffId !== 'ALL' && d.staffId !== selectedStaffId) return false;
@@ -1882,7 +2051,7 @@
       });
       // Source scope applies to the dashboard, charts, tables and report exports.
       const periodDeals = staffPeriodDeals.filter(d => selectedSource === 'ALL' || (d.source || '') === selectedSource);
-
+ 
       const tableDeals = periodDeals.filter(d => {
         if (uiState.statusFilter !== 'ALL' && d.status !== uiState.statusFilter) return false;
         if (keyword) {
@@ -1893,33 +2062,33 @@
         }
         return true;
       });
-
+ 
       const relevantStaff = appState.staff.filter(s => {
         if (selectedStaffId !== 'ALL' && s.id !== selectedStaffId) return false;
         const hasDealsInPeriod = staffPeriodDeals.some(d => d.staffId === s.id);
         return s.active || hasDealsInPeriod;
       });
-
-      return { period, periodDeals, tableDeals, relevantStaff, selectedStaffId, selectedSource };
+ 
+      return { period, staffPeriodDeals, periodDeals, tableDeals, relevantStaff, selectedStaffId, selectedSource };
     }
-
+ 
     // ==================== RENDER DASHBOARD, KPIs & TABLES ====================
     function renderAll() {
       renderStaffSelectorsAndModal();
       renderSourcesSelectorsAndModal();
       renderCustomFieldsModal();
-
-      const { period, periodDeals, tableDeals, relevantStaff, selectedStaffId, selectedSource } = getFilteredData();
+ 
+      const { period, staffPeriodDeals, periodDeals, tableDeals, relevantStaff, selectedStaffId, selectedSource } = getFilteredData();
       const sourceFiltered = selectedSource !== 'ALL';
-      const sourceName = sourceFiltered ? (selectedSource || 'Chưa có nguồn') : 'Tất cả nguồn';
-
+      const sourceName = sourceFiltered ? (selectedSource || NO_SOURCE_LABEL) : 'Tất cả nguồn';
+ 
       const onboardingEl = document.getElementById('emptyOnboardingBanner');
       if (appState.staff.length === 0 && appState.deals.length === 0) {
         onboardingEl.classList.remove('hidden');
       } else {
         onboardingEl.classList.add('hidden');
       }
-
+ 
       // Update Print Header
       const staffFilterName = selectedStaffId === 'ALL'
         ? 'Toàn bộ Team'
@@ -1928,56 +2097,63 @@
       document.getElementById('printSubMeta').textContent = `Phạm vi: ${staffFilterName} • Nguồn: ${sourceName}`;
       const now = new Date();
       document.getElementById('printGeneratedAt').textContent = `Xuất lúc: ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${formatDMY(formatYMD(now))}`;
-
+ 
       // Tính KPI tổng hợp
       const closedDeals = periodDeals.filter(d => d.status === 'closed');
       const expectedDeals = periodDeals.filter(d => d.status === 'expected');
       const leadDeals = periodDeals.filter(d => d.status === 'lead');
       const cancelledDeals = periodDeals.filter(d => d.status === 'cancelled');
-
+ 
       const closedRev = closedDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
       const expectedRev = expectedDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
       const weightedExpectedRev = expectedDeals.reduce((sum, d) => sum + (Number(d.value || 0) * (Number(d.probability) || 0) / 100), 0);
       const leadRev = leadDeals.reduce((sum, d) => sum + Number(d.value || 0), 0);
       const totalPipelineRev = closedRev + expectedRev + leadRev;
-
+ 
       const totalKpiTarget = relevantStaff.reduce((sum, s) => sum + (Number(s.monthlyKpi || 0) * period.kpiFactor), 0);
       const kpiPct = totalKpiTarget > 0 ? (closedRev / totalKpiTarget) * 100 : 0;
-
+ 
       const totalOpportunities = closedDeals.length + expectedDeals.length + leadDeals.length + cancelledDeals.length;
       const winRate = totalOpportunities > 0 ? (closedDeals.length / totalOpportunities) * 100 : 0;
       const aov = closedDeals.length > 0 ? closedRev / closedDeals.length : 0;
       const maxDeal = closedDeals.length > 0 ? Math.max(...closedDeals.map(d => Number(d.value || 0))) : 0;
-
+ 
       // Actual results are scoped to the source; the assigned KPI is a staff-wide target.
       document.getElementById('sourceReportSummary').classList.toggle('hidden', !sourceFiltered);
       document.getElementById('activeSourceName').textContent = sourceName;
+      const sourceStats = computeSourceStats(staffPeriodDeals, selectedSource);
+      const allClosedRev = sourceStats.reduce((sum, x) => sum + x.closedVal, 0);
       document.getElementById('sourceClosedRevenue').textContent = formatVND(closedRev);
+      document.getElementById('sourceOrders').textContent = `${closedDeals.length} / ${totalOpportunities}`;
+      document.getElementById('sourceWinRate').textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById('sourceCancelled').textContent = `${cancelledDeals.length} đơn`;
+      document.getElementById('sourceShare').textContent = `${(allClosedRev > 0 ? closedRev / allClosedRev * 100 : 0).toFixed(1)}%`;
+      document.querySelectorAll('.source-suffix').forEach(el => { el.textContent = sourceFiltered ? `• ${sourceName}` : ''; });
       document.getElementById('kpiTargetLabel').textContent = sourceFiltered ? 'KPI chung:' : 'KPI kỳ:';
       document.getElementById('rankingKpiPctHeading').textContent = sourceFiltered ? '% Đóng góp KPI' : '% Hoàn thành KPI';
-
+ 
       // Render 5 KPI Cards
       document.getElementById('kpiClosedRev').textContent = formatVND(closedRev);
       document.getElementById('kpiTargetRev').textContent = formatVND(totalKpiTarget);
       document.getElementById('kpiPercentText').textContent = `${kpiPct.toFixed(1)}%`;
       document.getElementById('kpiProgressBar').style.width = `${Math.min(100, kpiPct)}%`;
-
+ 
       document.getElementById('kpiExpectedRev').textContent = formatVND(expectedRev);
       document.getElementById('kpiExpectedCount').textContent = `${expectedDeals.length} đơn`;
       document.getElementById('kpiWeightedRev').textContent = formatVND(weightedExpectedRev);
-
+ 
       document.getElementById('kpiLeadRev').textContent = formatVND(leadRev);
       document.getElementById('kpiLeadCount').textContent = `${leadDeals.length} lead`;
       document.getElementById('kpiTotalPipeline').textContent = formatVND(totalPipelineRev);
-
+ 
       document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(1)}%`;
       document.getElementById('kpiWinRatio').textContent = `${closedDeals.length} / ${totalOpportunities}`;
       document.getElementById('kpiCancelledCount').textContent = `${cancelledDeals.length} đơn`;
-
+ 
       document.getElementById('kpiAOV').textContent = formatVND(aov);
       document.getElementById('kpiMaxDeal').textContent = formatVND(maxDeal);
       document.getElementById('kpiClosedCount').textContent = `${closedDeals.length} đơn`;
-
+ 
       // Update status filter pills
       ['ALL', 'lead', 'expected', 'closed', 'cancelled'].forEach(st => {
         const btn = document.getElementById(`stFilter-${st}`);
@@ -1989,29 +2165,131 @@
           btn.classList.add('text-slate-600');
         }
       });
-
+ 
       const staffStats = renderStaffRankingTable(relevantStaff, periodDeals, period, sourceFiltered);
       renderCharts(staffStats, { closedRev, expectedRev, leadRev }, periodDeals, period);
+      renderSourceSection(sourceStats, selectedSource, period, staffFilterName);
       renderDealsTable(tableDeals);
-
+ 
       lucide.createIcons();
     }
-
+ 
+    // ==================== DOANH SỐ THEO NGUỒN KHÁCH ====================
+    // Luôn tính trên mọi nguồn (theo kỳ + nhân sự đang chọn) để so sánh được nguồn đang lọc với phần còn lại
+    function computeSourceStats(deals, selectedSource = 'ALL') {
+      const map = new Map();
+      const ensure = (source) => {
+        if (!map.has(source)) map.set(source, { source, name: source || NO_SOURCE_LABEL, total: 0, closed: 0, cancelled: 0, closedVal: 0 });
+        return map.get(source);
+      };
+      appState.sources.forEach(ensure);
+      if (selectedSource !== 'ALL') ensure(selectedSource);
+      deals.forEach(d => {
+        const row = ensure(d.source || '');
+        row.total++;
+        if (d.status === 'closed') {
+          row.closed++;
+          row.closedVal += Number(d.value || 0);
+        } else if (d.status === 'cancelled') {
+          row.cancelled++;
+        }
+      });
+      const sumVal = [...map.values()].reduce((sum, x) => sum + x.closedVal, 0);
+      return [...map.values()].map(x => ({
+        ...x,
+        share: sumVal > 0 ? x.closedVal / sumVal * 100 : 0,
+        winRate: x.total > 0 ? x.closed / x.total * 100 : 0,
+        aov: x.closed > 0 ? x.closedVal / x.closed : 0
+      })).sort((a, b) => b.closedVal - a.closedVal || b.total - a.total);
+    }
+ 
+    function renderSourceSection(stats, selectedSource, period, staffFilterName) {
+      const filtered = selectedSource !== 'ALL';
+      document.getElementById('sourceSectionLabel').innerHTML =
+        `${escapeHtml(period.shortLabel.split('•')[0].split('(Quy đổi')[0].trim())} • ${escapeHtml(staffFilterName)}<span class="no-print"> • Bấm tên nguồn để lọc toàn bộ báo cáo</span>`;
+ 
+      const cells = (x) => `
+            <td class="py-2.5 px-3 text-right font-extrabold text-emerald-600 tabular-nums whitespace-nowrap">${formatVND(x.closedVal)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600 tabular-nums">${x.share.toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-center font-bold text-slate-800 tabular-nums">${x.closed}</td>
+            <td class="py-2.5 px-3 text-center text-slate-600 tabular-nums">${x.total}</td>
+            <td class="py-2.5 px-3 text-center tabular-nums ${x.cancelled ? 'text-rose-600 font-semibold' : 'text-slate-400'}">${x.cancelled}</td>
+            <td class="py-2.5 px-3 text-center font-semibold text-indigo-600 tabular-nums">${x.winRate.toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-right text-slate-700 tabular-nums whitespace-nowrap">${formatVND(x.aov)}</td>`;
+ 
+      const sum = stats.reduce((a, x) => ({ total: a.total + x.total, closed: a.closed + x.closed, cancelled: a.cancelled + x.cancelled, closedVal: a.closedVal + x.closedVal }), { total: 0, closed: 0, cancelled: 0, closedVal: 0 });
+      sum.share = sum.closedVal > 0 ? 100 : 0;
+      sum.winRate = sum.total > 0 ? sum.closed / sum.total * 100 : 0;
+      sum.aov = sum.closed > 0 ? sum.closedVal / sum.closed : 0;
+ 
+      document.getElementById('sourceStatsBody').innerHTML = stats.map(x => {
+        const active = filtered && x.source === selectedSource;
+        return `
+          <tr class="${active ? 'bg-sky-50' : 'hover:bg-slate-50/80'}">
+            <td class="py-2.5 px-3">
+              <button type="button" data-source="${escapeHtml(x.source)}" aria-pressed="${active}" onclick="toggleSourceFilter(this.dataset.source)" class="source-link text-left font-bold rounded hover:underline cursor-pointer ${active ? 'text-sky-700' : 'text-slate-900'}">${escapeHtml(x.name)}</button>
+            </td>${cells(x)}
+          </tr>`;
+      }).join('') + `
+          <tr class="bg-slate-50 border-t border-slate-300">
+            <td class="py-2.5 px-3 font-bold text-slate-900">Tổng tất cả nguồn</td>${cells(sum)}
+          </tr>`;
+ 
+      // Biểu đồ cao theo số nguồn để nhãn không bị ẩn bớt
+      document.getElementById('sourceChartWrapper').style.height = `${Math.max(220, stats.length * 34 + 40)}px`;
+      if (charts.source) charts.source.destroy();
+      charts.source = new Chart(document.getElementById('sourceRevenueChart'), {
+        type: 'bar',
+        data: {
+          labels: stats.map(x => x.name.length > 22 ? x.name.slice(0, 21) + '…' : x.name),
+          datasets: [{
+            data: stats.map(x => +(x.closedVal / 1e6).toFixed(3)),
+            backgroundColor: stats.map(x => !filtered || x.source === selectedSource ? '#0284c7' : '#cbd5e1'),
+            borderRadius: 4,
+            maxBarThickness: 20
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          onClick: (evt, items) => { if (items.length) toggleSourceFilter(stats[items[0].index].source); },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => stats[items[0].dataIndex].name,
+                label: (ctx) => {
+                  const x = stats[ctx.dataIndex];
+                  return [` ${formatVND(x.closedVal)}`, ` ${x.closed}/${x.total} đơn • Tỷ lệ chốt ${x.winRate.toFixed(1)}%`];
+                }
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, suggestedMax: 1, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 }, maxTicksLimit: 6 } },
+            y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+    }
+ 
     function renderStaffRankingTable(relevantStaff, periodDeals, period, sourceFiltered = false) {
       document.getElementById('rankingSubLabel').textContent = period.shortLabel + (sourceFiltered ? ' • Xếp theo doanh số nguồn; KPI chung của nhân sự' : '');
       const tbody = document.getElementById('staffRankingBody');
-
+ 
       if (relevantStaff.length === 0) {
         tbody.innerHTML = `<tr><td colspan="11" class="py-6 text-center text-slate-400">Chưa có dữ liệu nhân sự. Nhấn "Nhân sự & KPI" phía trên để thiết lập.</td></tr>`;
         return [];
       }
-
+ 
       const stats = relevantStaff.map(st => {
         const sDeals = periodDeals.filter(d => d.staffId === st.id);
         const sLeads = sDeals.filter(d => d.status === 'lead');
         const sExpected = sDeals.filter(d => d.status === 'expected');
         const sClosed = sDeals.filter(d => d.status === 'closed');
-
+ 
         const leadVal = sLeads.reduce((a, b) => a + Number(b.value || 0), 0);
         const expectedVal = sExpected.reduce((a, b) => a + Number(b.value || 0), 0);
         const closedVal = sClosed.reduce((a, b) => a + Number(b.value || 0), 0);
@@ -2019,7 +2297,7 @@
         const kpiPct = targetKpi > 0 ? (closedVal / targetKpi) * 100 : 0;
         const winRate = sDeals.length > 0 ? (sClosed.length / sDeals.length) * 100 : 0;
         const aov = sClosed.length > 0 ? closedVal / sClosed.length : 0;
-
+ 
         return {
           ...st,
           leadCount: sLeads.length,
@@ -2034,9 +2312,9 @@
           aov
         };
       });
-
+ 
       stats.sort((a, b) => b.closedVal - a.closedVal || b.kpiPct - a.kpiPct);
-
+ 
       tbody.innerHTML = stats.map((s, idx) => {
         const rankBadge = idx === 0 && s.closedVal > 0
           ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-700 font-extrabold text-[11px]">1</span>`
@@ -2045,7 +2323,7 @@
             : idx === 2 && s.closedVal > 0
               ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-100 text-orange-700 font-bold text-[11px]">3</span>`
               : `<span class="text-slate-500 font-semibold">${idx + 1}</span>`;
-
+ 
         let ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-semibold bg-slate-100 text-slate-600 rounded-full">Chưa phát sinh</span>`;
         if (s.targetKpi > 0) {
           if (s.kpiPct >= 120) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-700 rounded-full">Xuất sắc</span>`;
@@ -2053,9 +2331,9 @@
           else if (s.kpiPct >= 75) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-700 rounded-full">Khá</span>`;
           else if (s.closedVal > 0 || s.expectedVal > 0 || s.leadVal > 0) ratingBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full">Cần thúc đẩy</span>`;
         }
-
+ 
         if (sourceFiltered) ratingBadge = '<span class="text-[10px] text-slate-500">—</span>';
-
+ 
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-2.5 px-3 text-center">${rankBadge}</td>
@@ -2083,15 +2361,14 @@
           </tr>
         `;
       }).join('');
-
+ 
       return stats;
     }
-
+ 
     function renderDealsTable(deals) {
       document.getElementById('dealsCountLabel').textContent = `Hiển thị ${deals.length} bản ghi phù hợp với bộ lọc`;
       const visibleCustomFields = appState.customFields.filter(cf => cf.visible);
-      const showCancelReason = uiState.statusFilter === 'cancelled' || deals.some(d => d.status === 'cancelled');
-
+ 
       // Header
       const thead = document.getElementById('dealsTableHead');
       thead.innerHTML = `
@@ -2105,38 +2382,38 @@
           <th class="py-2.5 px-3 text-right">Giá trị đơn</th>
           <th class="py-2.5 px-3 text-center">Xác suất</th>
           <th class="py-2.5 px-3 text-center">Trạng thái</th>
-          ${showCancelReason ? '<th class="py-2.5 px-3 text-rose-700">Lý do hủy/trượt</th>' : ''}
+          <th class="py-2.5 px-3">Lý do hủy/trượt</th>
           <th class="py-2.5 px-3">Ghi chú</th>
           <th class="col-actions py-2.5 px-3 text-right">Thao tác</th>
         </tr>
       `;
-
+ 
       const tbody = document.getElementById('dealsTableBody');
-      const totalCols = 10 + visibleCustomFields.length + (showCancelReason ? 1 : 0);
-
+      const totalCols = 11 + visibleCustomFields.length;
+ 
       if (deals.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${totalCols}" class="py-8 text-center text-slate-400">Chưa có Lead hoặc Đơn hàng nào trong kỳ lọc này. Hãy nhập dữ liệu ở thanh thêm nhanh phía trên hoặc nhấn "+ Thêm Lead / Đơn".</td></tr>`;
         return;
       }
-
+ 
       const statusLabels = {
         lead: 'Đang có',
         expected: 'Dự kiến chốt',
         closed: 'Đã chốt',
         cancelled: 'Hủy / Trượt'
       };
-
+ 
       const statusColors = {
         lead: 'bg-blue-50 text-blue-700 border-blue-200',
         expected: 'bg-amber-50 text-amber-700 border-amber-200',
         closed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         cancelled: 'bg-slate-100 text-slate-600 border-slate-200'
       };
-
+ 
       tbody.innerHTML = deals.map(d => {
         const staff = appState.staff.find(s => s.id === d.staffId);
         const staffName = staff ? staff.name : 'Không xác định';
-
+ 
         // Tạo options nguồn cho từng dòng (giữ lại nguồn cũ nếu không nằm trong danh sách mặc định)
         const rowSourceOptions = [...appState.sources];
         if (d.source && !rowSourceOptions.includes(d.source)) {
@@ -2145,7 +2422,7 @@
         const sourceSelectStyle = d.source
           ? 'bg-sky-50 text-sky-700 border-sky-200'
           : 'bg-slate-50 text-slate-400 border-slate-200';
-
+ 
         return `
           <tr class="hover:bg-slate-50/80">
             <td class="py-2.5 px-3 text-slate-600 tabular-nums">${formatDMY(d.date)}</td>
@@ -2179,9 +2456,11 @@
               </select>
               <span class="print-status-text hidden text-[10px]">${statusLabels[d.status]}</span>
             </td>
-            ${showCancelReason ? `<td class="py-2.5 px-3 text-slate-700 min-w-[140px] break-words">
-              ${d.status === 'cancelled' ? `<div class="text-rose-700">${escapeHtml(d.cancelReason || 'Chưa nhập lý do')}</div><button type="button" class="no-print mt-1 text-[11px] text-sky-600 hover:underline cursor-pointer" onclick="openDealModal('${d.id}')">${d.cancelReason ? 'Sửa lý do' : '+ Nhập lý do'}</button>` : '—'}
-            </td>` : ''}
+            <td class="py-2.5 px-3 min-w-[150px] max-w-[220px] break-words">
+              ${d.status === 'cancelled' ? `
+              <div class="${d.cancelReason ? 'text-slate-700' : 'text-rose-600 font-semibold'}">${escapeHtml(d.cancelReason || NO_REASON_LABEL)}</div>
+              <button type="button" class="no-print mt-0.5 text-[11px] font-semibold text-sky-600 hover:underline cursor-pointer" onclick="openCancelModal('${d.id}')">${d.cancelReason ? 'Sửa lý do' : '+ Nhập lý do'}</button>` : '<span class="text-slate-400">—</span>'}
+            </td>
             <td class="py-2.5 px-3 text-slate-500 max-w-[180px] truncate" title="${escapeHtml(d.note || '')}">${escapeHtml(d.note || '—')}</td>
             <td class="col-actions py-2.5 px-3 text-right whitespace-nowrap space-x-1">
               <button onclick="openDealModal('${d.id}')" class="p-1 text-indigo-600 hover:bg-indigo-50 rounded cursor-pointer" title="Sửa chi tiết">
@@ -2195,19 +2474,19 @@
         `;
       }).join('');
     }
-
+ 
     // ==================== CHARTS (Chart.js) ====================
     function renderCharts(staffStats, totals, periodDeals, period) {
       if (charts.staff) charts.staff.destroy();
       if (charts.funnel) charts.funnel.destroy();
       if (charts.trend) charts.trend.destroy();
-
+ 
       // 1. Staff Performance Bar Chart
       const staffLabels = staffStats.length > 0 ? staffStats.map(s => s.name) : ['Chưa có nhân sự'];
       const closedSeries = staffStats.length > 0 ? staffStats.map(s => +(s.closedVal / 1e6).toFixed(3)) : [0];
       const expectedSeries = staffStats.length > 0 ? staffStats.map(s => +(s.expectedVal / 1e6).toFixed(3)) : [0];
       const kpiSeries = staffStats.length > 0 ? staffStats.map(s => +(s.targetKpi / 1e6).toFixed(3)) : [0];
-
+ 
       charts.staff = new Chart(document.getElementById('staffPerformanceChart'), {
         type: 'bar',
         data: {
@@ -2254,7 +2533,7 @@
           }
         }
       });
-
+ 
       // 2. Funnel Doughnut Chart
       const hasFunnelData = (totals.closedRev + totals.expectedRev + totals.leadRev) > 0;
       charts.funnel = new Chart(document.getElementById('funnelDoughnutChart'), {
@@ -2286,9 +2565,11 @@
           }
         }
       });
-
+ 
       // 3. Trend Timeline Chart
       document.getElementById('trendChartTitle').textContent = `Xu Hướng Doanh Thu & Lead Phát Sinh (${period.shortLabel.split('•')[0].trim()})`;
+      const trendSource = document.getElementById('filterSource').value;
+      if (trendSource !== 'ALL') document.getElementById('trendChartTitle').textContent += ` • ${trendSource || NO_SOURCE_LABEL}`;
       const dateBuckets = buildDateBuckets(period.start, period.end);
       const closedByDay = dateBuckets.map(dStr => {
         const sum = periodDeals.filter(d => d.date === dStr && d.status === 'closed').reduce((a, b) => a + Number(b.value || 0), 0);
@@ -2302,7 +2583,7 @@
         const sum = periodDeals.filter(d => d.date === dStr && d.status === 'lead').reduce((a, b) => a + Number(b.value || 0), 0);
         return +(sum / 1e6).toFixed(3);
       });
-
+ 
       charts.trend = new Chart(document.getElementById('trendTimelineChart'), {
         type: dateBuckets.length <= 7 ? 'bar' : 'line',
         data: {
@@ -2356,7 +2637,7 @@
         }
       });
     }
-
+ 
     function buildDateBuckets(startStr, endStr) {
       const list = [];
       const cur = new Date(startStr);
@@ -2369,7 +2650,7 @@
       }
       return list;
     }
-
+ 
     // ==================== PRINT A4 WITH STATIC CHART SNAPSHOTS ====================
     function prepareAndPrintA4() {
       const pairs = [
@@ -2377,13 +2658,13 @@
         { chart: charts.funnel, wrapperId: 'funnelChartWrapper', canvasId: 'funnelDoughnutChart' },
         { chart: charts.trend, wrapperId: 'trendChartWrapper', canvasId: 'trendTimelineChart' }
       ];
-
+ 
       pairs.forEach(p => {
         if (!p.chart) return;
         const wrapper = document.getElementById(p.wrapperId);
         const canvas = document.getElementById(p.canvasId);
         const imgData = p.chart.toBase64Image('image/png', 1);
-
+ 
         let img = wrapper.querySelector('.print-chart-img');
         if (!img) {
           img = document.createElement('img');
@@ -2393,12 +2674,12 @@
         img.src = imgData;
         canvas.classList.add('no-print');
       });
-
+ 
       setTimeout(() => {
         window.print();
       }, 150);
     }
-
+ 
     window.addEventListener('afterprint', () => {
       document.querySelectorAll('.print-chart-img').forEach(img => img.remove());
       ['staffPerformanceChart', 'funnelDoughnutChart', 'trendTimelineChart'].forEach(id => {
@@ -2406,16 +2687,16 @@
         if (c) c.classList.remove('no-print');
       });
     });
-
+ 
     // ==================== EXPORT / IMPORT / RESET ====================
     function exportToExcel() {
       if (typeof XLSX === 'undefined') {
         showToast('Thư viện xuất Excel chưa sẵn sàng', 'error');
         return;
       }
-      const { period, periodDeals, relevantStaff, selectedSource } = getFilteredData();
+      const { period, staffPeriodDeals, periodDeals, relevantStaff, selectedSource } = getFilteredData();
       const sourceFiltered = selectedSource !== 'ALL';
-
+ 
       // Sheet 1: Năng suất nhân sự
       const staffRows = relevantStaff.map(st => {
         const sDeals = periodDeals.filter(d => d.staffId === st.id);
@@ -2435,10 +2716,10 @@
           'Doanh thu thực tế (VNĐ)': closedVal,
           'Chỉ tiêu KPI kỳ (VNĐ)': kpiTarget,
           [sourceFiltered ? '% Đóng góp KPI' : '% Hoàn thành KPI']: pct,
-          'Nguồn báo cáo': sourceFiltered ? (selectedSource || 'Chưa có nguồn') : 'Tất cả nguồn' 
+          'Nguồn báo cáo': sourceFiltered ? (selectedSource || NO_SOURCE_LABEL) : 'Tất cả nguồn'
         };
       });
-
+ 
       // Sheet 2: Chi tiết đơn hàng
       const statusMap = { lead: 'Đang có', expected: 'Dự kiến chốt', closed: 'Đã chốt', cancelled: 'Hủy / Trượt' };
       const dealRows = periodDeals.map(d => {
@@ -2453,7 +2734,7 @@
           'Giá trị đơn (VNĐ)': Number(d.value || 0),
           'Xác suất (%)': d.probability ?? 0,
           'Trạng thái': statusMap[d.status] || d.status,
-          'Lý do hủy/trượt': d.status === 'cancelled' ? (d.cancelReason || '') : '',
+          'Lý do hủy/trượt': d.status === 'cancelled' ? (d.cancelReason || NO_REASON_LABEL) : '',
           'Ghi chú': d.note || ''
         };
         appState.customFields.forEach(cf => {
@@ -2461,17 +2742,37 @@
         });
         return row;
       });
-
+ 
+      // Sheet 3: Doanh số theo nguồn khách (luôn đủ mọi nguồn để đối chiếu)
+      const sourceRows = computeSourceStats(staffPeriodDeals, selectedSource).map(x => ({
+        'Nguồn khách': x.name,
+        'Doanh số đã chốt (VNĐ)': x.closedVal,
+        'Tỷ trọng (%)': +x.share.toFixed(1),
+        'Số đơn chốt': x.closed,
+        'Tổng cơ hội': x.total,
+        'Đơn hủy/trượt': x.cancelled,
+        'Tỷ lệ chốt (%)': +x.winRate.toFixed(1),
+        'TB/Đơn (VNĐ)': +x.aov.toFixed(2)
+      }));
+ 
       const wb = XLSX.utils.book_new();
       const ws1 = XLSX.utils.json_to_sheet(staffRows.length ? staffRows : [{ 'Thông báo': 'Chưa có dữ liệu nhân sự' }]);
       const ws2 = XLSX.utils.json_to_sheet(dealRows.length ? dealRows : [{ 'Thông báo': 'Chưa có dữ liệu đơn hàng' }]);
+      const ws3 = XLSX.utils.json_to_sheet(sourceRows);
+      [[ws1, staffRows], [ws2, dealRows], [ws3, sourceRows]].forEach(([ws, rows]) => {
+        if (!rows.length) return;
+        ws['!cols'] = Object.keys(rows[0]).map(key => ({
+          wch: Math.min(45, Math.max(key.length, ...rows.map(row => String(row[key] ?? '').length)) + 2)
+        }));
+      });
       XLSX.utils.book_append_sheet(wb, ws1, 'Nang_Suat_KPI');
       XLSX.utils.book_append_sheet(wb, ws2, 'Chi_Tiet_Don_Hang');
-
+      XLSX.utils.book_append_sheet(wb, ws3, 'Doanh_So_Theo_Nguon');
+ 
       XLSX.writeFile(wb, `Bao_Cao_Doanh_So_${period.start}_${period.end}.xlsx`);
       showToast('Đã xuất file Excel thành công');
     }
-
+ 
     function exportToJSON() {
       const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -2482,7 +2783,7 @@
       URL.revokeObjectURL(url);
       showToast('Đã tải file sao lưu JSON');
     }
-
+ 
     function importFromJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -2510,7 +2811,7 @@
       reader.readAsText(file);
       event.target.value = '';
     }
-
+ 
     function resetAllData() {
       if (!confirm('Xóa toàn bộ nhân sự, đơn hàng và trường tùy chỉnh về trạng thái trắng hoàn toàn?')) return;
       appState = {
@@ -2525,28 +2826,36 @@
       renderAll();
       showToast('Đã xóa trắng toàn bộ dữ liệu', 'info');
     }
-
+ 
     // ==================== UI & MODAL HELPERS ====================
     function openModal(id) {
       document.getElementById(id).classList.remove('hidden');
       lucide.createIcons();
     }
-
+ 
     function closeModal(id) {
       document.getElementById(id).classList.add('hidden');
     }
-
+ 
+    // Phím Esc đóng cửa sổ đang mở trên cùng
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const top = ['cancelModal', 'sourcesModal', 'dealModal', 'customFieldsModal', 'staffModal']
+        .find(id => !document.getElementById(id).classList.contains('hidden'));
+      if (top) closeModal(top);
+    });
+ 
     function toggleBackupMenu() {
       document.getElementById('backupMenu').classList.toggle('hidden');
     }
-
+ 
     document.addEventListener('click', (e) => {
       const wrapper = document.getElementById('backupDropdownWrapper');
       if (wrapper && !wrapper.contains(e.target)) {
         document.getElementById('backupMenu').classList.add('hidden');
       }
     });
-
+ 
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -2555,7 +2864,7 @@
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
     }
-
+ 
     // ==================== BOOTSTRAP ====================
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
